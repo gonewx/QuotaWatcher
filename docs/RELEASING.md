@@ -35,9 +35,10 @@
 | `MACOS_CERTIFICATE` | 否 | Developer ID Application 证书（含私钥）导出的 `.p12`，base64 编码 |
 | `MACOS_CERTIFICATE_PASSWORD` | 否 | 导出 `.p12` 时设置的密码 |
 | `MACOS_SIGNING_IDENTITY` | 否 | 证书名称，如 `Developer ID Application: Your Name (TEAMID)` |
-| `APPLE_ID` | 否 | 开发者账号的 Apple ID |
-| `APPLE_TEAM_ID` | 否 | 团队 ID（证书名称括号里的 10 位代码） |
-| `APPLE_APP_PASSWORD` | 否 | Apple ID 的 App 专用密码，在 [account.apple.com](https://account.apple.com) → 登录与安全性 中创建 |
+| `APPLE_API_KEY_ID` | 否 | 公证用 App Store Connect API 密钥的 Key ID（推荐的公证方式） |
+| `APPLE_API_ISSUER` | 否 | 该 API 密钥的 Issuer ID |
+| `APPLE_API_KEY_P8` | 否 | `AuthKey_<KeyID>.p8` 文件内容的 base64 |
+| `APPLE_ID` / `APPLE_TEAM_ID` / `APPLE_APP_PASSWORD` | 否 | 备选公证方式：Apple ID、团队 ID、App 专用密码（未配置 API 密钥时使用） |
 
 **更新签名私钥务必备份**（如存入密码管理器）。已安装的应用只接受用它签名的更新：私钥丢失，这些应用就再也收不到更新；私钥泄露，别人就能向你的用户推送程序。
 
@@ -51,10 +52,12 @@
    base64 -i DeveloperID.p12 | gh secret set MACOS_CERTIFICATE
    gh secret set MACOS_CERTIFICATE_PASSWORD
    gh secret set MACOS_SIGNING_IDENTITY   # Developer ID Application: Your Name (TEAMID)
-   gh secret set APPLE_ID
-   gh secret set APPLE_TEAM_ID
-   gh secret set APPLE_APP_PASSWORD
+   # 公证：App Store Connect → 用户和访问 → 集成 → App Store Connect API 创建密钥
+   gh secret set APPLE_API_KEY_ID
+   gh secret set APPLE_API_ISSUER
+   base64 -w0 AuthKey_XXXXXXXXXX.p8 | gh secret set APPLE_API_KEY_P8
    ```
+   当前仓库已配置：证书 `Developer ID Application: GUOQING LI (97W62GB3JA)`（有效期至 2027-02-01，与 mantra 共用），公证使用 App Store Connect API 密钥。证书到期前需续期并更新 `MACOS_CERTIFICATE` 与密码。
 3. 之后的发布会自动签名并公证 macOS 应用与 dmg。
 
 Windows 安装包目前未签名，可以正常安装；用户首次运行会看到 SmartScreen 提示，点"更多信息 → 仍要运行"。
