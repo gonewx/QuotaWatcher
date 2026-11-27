@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 # 用 macOS 虚拟机 + 假 CLI 示例数据生成 README 截图（docs/images/）。
+# 建议先在虚拟机里关闭桌面图标与小组件：
+#   defaults write com.apple.finder CreateDesktop -bool false; killall Finder
+#   defaults write com.apple.WindowManager StandardHideWidgets -bool true
 # 用法：scripts/vmtest/macos-screenshots.sh [ssh 主机，默认 imacvm-tahoe]
 # 前提：同 macos-e2e.sh；宿主机可访问该虚拟机的 QEMU monitor（用于截屏）。
 set -euo pipefail
@@ -61,10 +64,14 @@ round_ = Image.new("L", card.size, 0)
 ImageDraw.Draw(round_).rounded_rectangle([0, 0, card.width - 1, card.height - 1], 10, fill=255)
 card.putalpha(round_)
 card.save("docs/images/widget.png", optimize=True)
-im.crop((63, 69, 1420, 840)).save("docs/images/overview.png", optimize=True)
 PY
+
+# 3b. 整屏合成到 macOS Sonoma 默认壁纸上（虚拟机无 GPU，画不出壁纸），作为 README 主图
+R 'sips -s format jpeg -s formatOptions 92 "/System/Library/Desktop Pictures/Sonoma.heic" --out /tmp/qw-wallpaper.jpg >/dev/null 2>&1'
+scp -q "$HOST:/tmp/qw-wallpaper.jpg" "$OUT/wallpaper.jpg" && R 'rm -f /tmp/qw-wallpaper.jpg'
+python3 scripts/vmtest/compose_desktop.py "$OUT/full.png" "$OUT/wallpaper.jpg" docs/images/overview.jpg
 
 # 4. 清理
 R '[ -f /tmp/qwtest-e2e/created-claude-json ] && rm -f "$HOME/.claude.json"; true'
 scripts/vmtest/macos-e2e.sh --cleanup "$HOST" >/dev/null
-echo "✓ docs/images/{overview,dashboard,widget}.png（原图：$OUT/full.png）"
+echo "✓ docs/images/overview.jpg、dashboard.png、widget.png（原图：$OUT/full.png）"

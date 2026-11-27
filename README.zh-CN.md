@@ -6,7 +6,7 @@
 
 它不碰你的 token，而是像你自己在终端里输入 `/usage` 那样，定时让官方 CLI 报告用量，再把结果汇总到看板和一个置顶的小悬浮窗里。
 
-![看板与悬浮窗](docs/images/overview.png)
+![看板与悬浮窗](docs/images/overview.jpg)
 
 悬浮窗：半透明、置顶，行名以工具简称开头（GE = Antigravity，CL = Claude Code，CO = Codex）。
 

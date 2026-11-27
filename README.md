@@ -6,7 +6,7 @@ A desktop dashboard for the **official subscription quotas** of AI coding tools:
 
 It never touches your tokens. Like typing `/usage` in a terminal yourself, it periodically asks each official CLI to report its usage, then shows the results on a dashboard and in a small always-on-top widget.
 
-![Dashboard and widget](docs/images/overview.png)
+![Dashboard and widget](docs/images/overview.jpg)
 
 The widget: translucent and always on top. Row names start with a tool code (GE = Antigravity, CL = Claude Code, CO = Codex).
 

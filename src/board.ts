@@ -41,7 +41,12 @@ function windowRow(rowKey: string, w: WindowView, now: Date) {
     { class: `win level-${w.level}`, title: w.hint || "" },
     h("span", { class: "win-label" }, w.label),
     h("span", { class: "bar" }, h("span", { class: "fill", style: `width:${pct}%` })),
-    h("span", { class: "pct" }, `${Math.round(pct)}%`, w.estimated ? h("span", { class: "muted small" }, "（推测）") : null),
+    // 已过重置时间：数值为推测，淡色斜体 + 悬停说明，不占额外宽度
+    h(
+      "span",
+      { class: `pct${w.estimated ? " est" : ""}`, title: w.estimated ? "已过重置时间，推测为 0%，待下次刷新" : "" },
+      `${Math.round(pct)}%`,
+    ),
     h(
       "button",
       { type: "button", class: "reset muted", title: `重置时间：${formatLocal(w.resetsAt)}\n点击切换显示方式（当前：${RESET_DISPLAY_LABELS[resetMode]}）`, onclick: cycleResetMode },

@@ -73,7 +73,8 @@ button.icon.spin { animation: spin 1s linear infinite; }
 .level-ok .fill { background: var(--ok); }
 .level-warn .fill { background: var(--warn); }
 .level-crit .fill { background: var(--crit); }
-.pct { text-align: right; font-variant-numeric: tabular-nums; }
+.pct { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pct.est { color: var(--muted); font-style: italic; }
 .reset { text-align: right; font-size: 12px; white-space: nowrap; }
 .error { color: var(--crit); margin: 6px 0 0; }
 .raw { white-space: pre-wrap; font-size: 12px; background: var(--bg); padding: 8px; border-radius: 6px; }
