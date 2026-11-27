@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - name: Go 测试
+        run: CGO_ENABLED=0 go test ./...
+      - name: go vet
+        run: go vet . ./internal/...
+      - name: 前端类型检查
+        run: bun run typecheck
+      - name: 时间格式断言
+        run: TZ=Asia/Shanghai bun scripts/check-format.ts
+      - name: 交叉编译检查（Windows / macOS）
+        run: |
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -o /dev/null .
+          GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go build -o /dev/null .
+      - name: Linux 构建
+        run: bun run build

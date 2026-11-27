@@ -1,0 +1,121 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+  font-size: 14px;
+  --bg: #f6f7f9;
+  --fg: #16181d;
+  --muted: #6b7280;
+  --card: #ffffff;
+  --line: color-mix(in srgb, var(--muted) 25%, transparent);
+  --accent: #3b82f6;
+  --ok: #16a34a;
+  --warn: #d97706;
+  --crit: #dc2626;
+  --track: #e5e7eb;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1115;
+    --fg: #e8eaed;
+    --muted: #9aa0a6;
+    --card: #1a1d23;
+    --ok: #22c55e;
+    --warn: #f59e0b;
+    --crit: #f87171;
+    --track: #2a2e36;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); }
+.muted { color: var(--muted); }
+.small { font-size: 12px; }
+[hidden] { display: none !important; }
+
+.topbar {
+  position: sticky; top: 0; z-index: 1;
+  display: flex; align-items: center; gap: 16px;
+  padding: 10px 20px; background: var(--bg); border-bottom: 1px solid var(--line);
+}
+.topbar h1 { font-size: 16px; margin: 0; }
+.tabs { display: flex; gap: 4px; flex: 1; }
+.tabs button { background: transparent; border-color: transparent; }
+.tabs button.active { background: var(--card); border-color: var(--line); font-weight: 600; }
+main { padding: 16px 20px 40px; }
+
+button, input, select {
+  font: inherit; color: inherit; padding: 5px 10px; border-radius: 6px;
+  border: 1px solid var(--line); background: var(--card);
+}
+button { cursor: pointer; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.danger { color: var(--crit); }
+button.icon { padding: 0 6px; border: none; background: transparent; font-size: 15px; }
+button.icon.spin { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.provider h2 { font-size: 15px; margin: 18px 0 10px; color: var(--muted); }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 520px), 1fr)); gap: 12px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.card.stale { opacity: 0.6; }
+.card.has-error { border-color: color-mix(in srgb, var(--crit) 50%, transparent); }
+.card header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+.card .title { display: flex; gap: 8px; align-items: baseline; min-width: 0; }
+.card .title strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plan, .badge { font-size: 11px; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+.badge { margin: 0 6px; }
+.status { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.group { margin: 6px 0; }
+.group-name { font-size: 12px; color: var(--muted); margin-bottom: 2px; }
+.win { display: grid; grid-template-columns: 9.5em 1fr 4.5em 7.5em; align-items: center; gap: 8px; padding: 3px 0; }
+.win-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar { height: 8px; border-radius: 4px; background: var(--track); overflow: hidden; }
+.fill { display: block; height: 100%; border-radius: 4px; }
+.level-ok .fill { background: var(--ok); }
+.level-warn .fill { background: var(--warn); }
+.level-crit .fill { background: var(--crit); }
+.pct { text-align: right; font-variant-numeric: tabular-nums; }
+.reset { text-align: right; font-size: 12px; white-space: nowrap; }
+.error { color: var(--crit); margin: 6px 0 0; }
+.raw { white-space: pre-wrap; font-size: 12px; background: var(--bg); padding: 8px; border-radius: 6px; }
+.card footer { margin-top: 8px; border-top: 1px dashed var(--line); padding-top: 6px; word-break: break-all; }
+.empty { text-align: center; margin-top: 60px; }
+
+table.instances { width: 100%; border-collapse: collapse; background: var(--card); border-radius: 10px; overflow: hidden; }
+.instances th, .instances td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.instances th { font-weight: 600; color: var(--muted); font-size: 12px; }
+.instances tr.disabled td { opacity: 0.5; }
+.instances .path { font-family: ui-monospace, monospace; font-size: 12px; word-break: break-all; }
+.instances .actions { white-space: nowrap; }
+.instances .actions button { margin-right: 4px; }
+.name-input { width: 9em; }
+.add-form { display: flex; gap: 8px; margin: 14px 0; }
+.grow { flex: 1; }
+
+form.settings { display: grid; gap: 12px; max-width: 640px; }
+form.settings label { display: grid; grid-template-columns: 12em 1fr; align-items: center; gap: 10px; }
+form.settings label.check { grid-template-columns: auto 1fr; }
+form.settings button { justify-self: start; }
+
+.toast {
+  position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+  background: var(--fg); color: var(--bg); padding: 8px 14px; border-radius: 8px; max-width: 80vw;
+}
+
+/* 看板：重置时间可点、📌 开关 */
+/* 时间列按显示方式定宽，同一卡片内各行进度条长度一致 */
+.win { grid-template-columns: 10em minmax(60px, 1fr) 3.6em var(--reset-w, 160px) 22px; }
+#tab-board[data-reset="countdown"] { --reset-w: 84px; }
+#tab-board[data-reset="absolute"] { --reset-w: 84px; }
+#tab-board[data-reset="both"] { --reset-w: 160px; }
+button.reset { border: none; background: transparent; padding: 0; cursor: pointer; text-align: right; font-size: 12px; white-space: nowrap; }
+button.reset:hover { color: var(--fg); text-decoration: underline dotted; }
+button.pin { border: none; background: transparent; padding: 0; font-size: 12px; filter: grayscale(1); opacity: 0.25; cursor: pointer; }
+button.pin.on { filter: none; opacity: 1; }
+button.pin:hover { opacity: 0.8; }
+.group-name { display: flex; gap: 8px; align-items: baseline; }
+button.link { border: none; background: none; padding: 0; color: var(--accent); font-size: 11px; cursor: pointer; }
+.row { display: flex; gap: 8px; align-items: center; }
+/* 滑杆不套用通用输入框样式，否则滑块行程与显示错位 */
+input[type="range"] { padding: 0; border: none; background: transparent; min-width: 0; width: 100%; height: 20px; accent-color: var(--accent); }
+.row input[type="range"] { flex: 1; }
+.row > span { flex: 0 0 3em; text-align: right; }

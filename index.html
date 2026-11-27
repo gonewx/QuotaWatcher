@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>QuotaWatcher</title>
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <h1>QuotaWatcher</h1>
+      <nav class="tabs" role="tablist">
+        <button type="button" data-tab="board" class="active">看板</button>
+        <button type="button" data-tab="instances">实例管理</button>
+        <button type="button" data-tab="settings">设置</button>
+      </nav>
+      <button type="button" id="refresh-all" class="primary">全部刷新</button>
+    </header>
+    <main>
+      <section id="tab-board" class="tab"></section>
+      <section id="tab-instances" class="tab" hidden></section>
+      <section id="tab-settings" class="tab" hidden></section>
+    </main>
+    <div id="toast" class="toast" hidden></div>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
