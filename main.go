@@ -7,6 +7,8 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/plugins/updater"
+
+	"quotawatcher/internal/provider"
 )
 
 func main() {
@@ -16,6 +18,9 @@ func main() {
 	}
 	// 自动更新：启动 10 秒后及每天在后台检查，发现新版本时弹出更新窗口
 	mygo.Use(updater.Plugin)
+	if v := mygo.App.Version(); v != "" {
+		provider.ClientVersion = v
+	}
 	a, err := newApp()
 	if err != nil {
 		log.Fatal(err)

@@ -5,7 +5,12 @@ import { errMsg, h, toast } from "./dom";
 
 export async function renderSettings() {
   const root = document.querySelector<HTMLElement>("#tab-settings")!;
-  const [set, providers, gnome] = await Promise.all([Service.settings(), Service.providers(), Service.isGnomeWayland()]);
+  const [set, providers, gnome, version] = await Promise.all([
+    Service.settings(),
+    Service.providers(),
+    Service.isGnomeWayland(),
+    Service.version().catch(() => ""),
+  ]);
   const interval = h("select", {}, ...INTERVAL_OPTIONS.map(([v, l]) => h("option", { value: String(v), selected: v === set.intervalMin }, l)));
   const warn = h("input", { type: "number", min: 0, max: 100, value: set.warnPercent });
   const crit = h("input", { type: "number", min: 0, max: 100, value: set.critPercent });
@@ -81,5 +86,15 @@ export async function renderSettings() {
       toast(errMsg(err));
     }
   });
-  root.replaceChildren(form);
+  // 关于：显示实际运行的版本，便于确认是否已更新
+  const checkUpdate = h("button", { type: "button" }, "检查更新…");
+  checkUpdate.addEventListener("click", () => Service.checkForUpdates().catch((err) => toast(errMsg(err))));
+  const about = h(
+    "div",
+    { class: "about" },
+    h("span", {}, "版本"),
+    h("span", {}, version ? `QuotaWatcher v${version}` : "QuotaWatcher 开发版"),
+    checkUpdate,
+  );
+  root.replaceChildren(form, about);
 }

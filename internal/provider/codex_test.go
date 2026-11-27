@@ -1,6 +1,8 @@
 package provider
 
 import (
+	"bytes"
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
@@ -76,6 +78,24 @@ func TestCodexDone(t *testing.T) {
 	}
 	if len((Codex{}).Stdin()) == 0 || !strings.Contains(string((Codex{}).Stdin()), "account/rateLimits/read") {
 		t.Fatal("stdin")
+	}
+}
+
+func TestCodexStdinClientVersion(t *testing.T) {
+	old := ClientVersion
+	t.Cleanup(func() { ClientVersion = old })
+	ClientVersion = "1.2.3"
+	first, _, _ := bytes.Cut((Codex{}).Stdin(), []byte("\n"))
+	var req struct {
+		Params struct {
+			ClientInfo map[string]string `json:"clientInfo"`
+		} `json:"params"`
+	}
+	if err := json.Unmarshal(first, &req); err != nil {
+		t.Fatal(err)
+	}
+	if ci := req.Params.ClientInfo; ci["version"] != "1.2.3" || ci["name"] != "quotawatcher" || ci["title"] != "QuotaWatcher" {
+		t.Fatalf("clientInfo = %v", ci)
 	}
 }
 

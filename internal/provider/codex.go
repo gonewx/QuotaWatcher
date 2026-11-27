@@ -59,8 +59,12 @@ func (Codex) Command(dir string, baseEnv []string) (args, env []string) {
 	return []string{"app-server"}, env
 }
 
+// ClientVersion 是 initialize 时上报给 codex app-server 的客户端版本；main 启动时设为应用实际版本。
+var ClientVersion = "dev"
+
 func (Codex) Stdin() []byte {
-	return []byte(`{"method":"initialize","id":0,"params":{"clientInfo":{"name":"quotawatcher","title":"QuotaWatcher","version":"0.1.0"}}}` + "\n" +
+	info, _ := json.Marshal(map[string]string{"name": "quotawatcher", "title": "QuotaWatcher", "version": ClientVersion})
+	return []byte(`{"method":"initialize","id":0,"params":{"clientInfo":` + string(info) + `}}` + "\n" +
 		`{"method":"initialized"}` + "\n" +
 		`{"method":"account/rateLimits/read","id":1}` + "\n" +
 		`{"method":"account/read","id":2,"params":{}}` + "\n")

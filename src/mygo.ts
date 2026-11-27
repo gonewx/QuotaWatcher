@@ -129,6 +129,8 @@ export const Service = {
   addInstance: bind<[string, string, string], InstanceView>("Service.AddInstance", (providerID: string, dir: string, name: string) => [providerID, dir, name]),
   /** Board 返回当前看板。 */
   board: bind<[], Board>("Service.Board", () => []),
+  /** CheckForUpdates 打开与托盘"检查更新…"相同的更新检查窗口。 */
+  checkForUpdates: bind<[], void>("Service.CheckForUpdates", () => []),
   /** DismissWidgetHint 关闭置顶提示。 */
   dismissWidgetHint: bind<[], void>("Service.DismissWidgetHint", () => []),
   /** Instances 返回全部实例。 */
@@ -165,6 +167,8 @@ export const Service = {
   settings: bind<[], Settings>("Service.Settings", () => []),
   /** ShowWidgetMenu 弹出悬浮窗应用菜单（"⋯" 按钮）。 */
   showWidgetMenu: bind<[], void>("Service.ShowWidgetMenu", () => []),
+  /** Version 返回当前运行的应用版本（如 "0.1.2"）；未打包运行时为空。 */
+  version: bind<[], string>("Service.Version", () => []),
   /** Widget 返回悬浮窗数据。 */
   widget: bind<[], Data>("Service.Widget", () => []),
   /** WidgetContextMenu 处理悬浮窗右键：Linux 弹出系统窗口菜单（含"置顶"），否则弹应用菜单。 */

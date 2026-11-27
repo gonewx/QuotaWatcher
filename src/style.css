@@ -96,6 +96,7 @@ form.settings { display: grid; gap: 12px; max-width: 640px; }
 form.settings label { display: grid; grid-template-columns: 12em 1fr; align-items: center; gap: 10px; }
 form.settings label.check { grid-template-columns: auto 1fr; }
 form.settings button { justify-self: start; }
+.about { display: grid; grid-template-columns: 12em auto auto; justify-content: start; align-items: center; gap: 10px; max-width: 640px; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line); }
 
 .toast {
   position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
