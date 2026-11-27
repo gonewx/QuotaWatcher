@@ -61,7 +61,26 @@ func isExecutable(p string) bool {
 	return err == nil && !fi.IsDir() && (runtime.GOOS == "windows" || fi.Mode()&0o111 != 0)
 }
 
-// ResolveBinary 依次尝试：设置中的路径、PATH、~/.local/bin、登录 shell。
+// userBinDirs 是从桌面启动（PATH 不含 shell 配置里加的目录）时也要查找的常见安装位置，
+// 版本管理器的 shims 排在包管理器全局目录之前。
+func userBinDirs(home string) []string {
+	return []string{
+		filepath.Join(home, ".local", "bin"),
+		filepath.Join(home, ".local", "share", "mise", "shims"),
+		filepath.Join(home, ".asdf", "shims"),
+		filepath.Join(home, ".volta", "bin"),
+		filepath.Join(home, ".bun", "bin"),
+		filepath.Join(home, ".npm-global", "bin"),
+		filepath.Join(home, ".local", "share", "pnpm"),
+		filepath.Join(home, "Library", "pnpm"),
+		filepath.Join(home, "AppData", "Roaming", "npm"),
+		filepath.Join(home, "AppData", "Local", "pnpm"),
+		"/opt/homebrew/bin",
+		"/usr/local/bin",
+	}
+}
+
+// ResolveBinary 依次尝试：设置中的路径、PATH、常见安装位置、登录 shell、交互式 shell。
 func (r *Runner) ResolveBinary(p provider.Provider) (string, error) {
 	name := exeName(p.BinaryName())
 	if o := r.BinaryOverrides[p.ID()]; o != "" {
@@ -78,27 +97,39 @@ func (r *Runner) ResolveBinary(p provider.Provider) (string, error) {
 		return path, nil
 	}
 	home, _ := os.UserHomeDir()
-	if c := filepath.Join(home, ".local", "bin", name); isExecutable(c) {
-		return c, nil
+	for _, d := range userBinDirs(home) {
+		if c := filepath.Join(d, name); isExecutable(c) {
+			return c, nil
+		}
 	}
-	if path := loginShellLookup(p.BinaryName()); path != "" && isExecutable(path) {
-		return path, nil
+	// 登录 shell 读 profile；交互式 shell 还读 .bashrc/.zshrc（mise、nvm 等常在那里配置 PATH）
+	for _, flags := range []string{"-lc", "-ilc"} {
+		if path := shellLookup(flags, p.BinaryName()); path != "" && isExecutable(path) {
+			return path, nil
+		}
 	}
 	return "", &Error{KindNotFound, fmt.Sprintf("未找到 %s 可执行文件，请在设置中指定路径", p.BinaryName())}
 }
 
-func loginShellLookup(name string) string {
+// shellLookup 用用户的 shell 查找命令；输出里可能有欢迎语等噪声，取最后一个绝对路径行。
+func shellLookup(flags, name string) string {
 	sh := os.Getenv("SHELL")
 	if runtime.GOOS == "windows" || sh == "" {
 		return ""
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	out, err := exec.CommandContext(ctx, sh, "-lc", "command -v "+name).Output()
-	if err != nil {
-		return ""
+	cmd := exec.CommandContext(ctx, sh, flags, "command -v "+name)
+	cmd.Stdin = nil // 交互式 shell 不会等待输入
+	setProcessGroup(cmd)
+	out, _ := cmd.Output()
+	lines := strings.Split(strings.TrimSpace(string(out)), "\n")
+	for i := len(lines) - 1; i >= 0; i-- {
+		if l := strings.TrimSpace(lines[i]); filepath.IsAbs(l) {
+			return l
+		}
 	}
-	return strings.TrimSpace(string(out))
+	return ""
 }
 
 // Fetch 运行一次用量命令并解析。返回的 error 一定是 *Error。

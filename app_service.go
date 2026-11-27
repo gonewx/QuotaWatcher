@@ -205,7 +205,7 @@ func (s *Service) Instances() []InstanceView {
 }
 
 func (a *app) view(in model.Instance, set store.Settings, running map[string]bool) InstanceView {
-	v := InstanceView{ID: in.ID, Provider: in.Provider, Dir: in.Dir, Name: in.Name, IsDefault: in.IsDefault,
+	v := InstanceView{ID: in.ID, Provider: in.Provider, Dir: paths.Display(in.Dir), Name: in.Name, IsDefault: in.IsDefault,
 		Disabled: in.Disabled, IntervalMin: in.IntervalMin, Refreshing: running[in.ID],
 		EffectiveIntervalMin: int(store.EffectiveInterval(in, set) / time.Minute)}
 	if p, ok := provider.Get(in.Provider); ok {

@@ -220,3 +220,28 @@ func TestRunnerSessionEarlyExitIsNotWaitDelayFailure(t *testing.T) {
 		t.Fatalf("%+v %v %v", res, err, time.Since(start))
 	}
 }
+
+func TestResolveBinaryVersionManagerShims(t *testing.T) {
+	home := setupEnv(t)
+	// mise shims 优先于 pnpm 全局目录（同名但可能是另一份安装）
+	shim := writeScript(t, filepath.Join(home, ".local", "share", "mise", "shims", "fakecli"), "true")
+	writeScript(t, filepath.Join(home, ".local", "share", "pnpm", "fakecli"), "true")
+	r := &Runner{LookPath: noLookPath}
+	got, err := r.ResolveBinary(fakeProvider{})
+	if err != nil || got != shim {
+		t.Fatalf("%q %v", got, err)
+	}
+}
+
+func TestResolveBinaryInteractiveShell(t *testing.T) {
+	home := setupEnv(t)
+	bin := writeScript(t, filepath.Join(home, "opt", "fakecli"), "true")
+	// 模拟只在 .bashrc 里配置 PATH 的 shell：仅交互模式（-i）能找到；输出带噪声行
+	sh := writeScript(t, filepath.Join(home, "fakeshell"), `case "$1" in *i*) echo "welcome banner"; echo "`+bin+`";; *) exit 1;; esac`)
+	t.Setenv("SHELL", sh)
+	r := &Runner{LookPath: noLookPath}
+	got, err := r.ResolveBinary(fakeProvider{})
+	if err != nil || got != bin {
+		t.Fatalf("%q %v", got, err)
+	}
+}

@@ -1,6 +1,7 @@
 package board
 
 import (
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -166,5 +167,23 @@ func TestBuildIdentifiedCardTitleIsEmail(t *testing.T) {
 	c := Build([]Input{input("1", "claude-code", "a", "bob@x", tp(now), win("s", 1, 0))}, store.DefaultSettings(), now).Sections[0].Cards[0]
 	if c.Title != "bob@x" || c.BaseTitle != "bob@x" || c.Unidentified || c.ProviderShort != "Claude" || c.ProviderCode != "CL" {
 		t.Fatalf("%+v", c)
+	}
+}
+
+func TestBuildSourceDirUsesTilde(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	in := input("1", "claude-code", "a", "k", tp(now), win("s", 1, 0))
+	in.Instance.Dir = filepath.Join(home, ".claude")
+	other := input("2", "claude-code", "b", "k2", tp(now), win("s", 1, 0))
+	other.Instance.Dir = "/opt/claude"
+	b := Build([]Input{in, other}, store.DefaultSettings(), now)
+	got := map[string]string{}
+	for _, c := range b.Sections[0].Cards {
+		got[c.Sources[0].InstanceID] = c.Sources[0].Dir
+	}
+	if got["1"] != filepath.Join("~", ".claude") || got["2"] != "/opt/claude" {
+		t.Fatalf("%v", got)
 	}
 }

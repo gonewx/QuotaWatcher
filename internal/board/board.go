@@ -9,6 +9,7 @@ import (
 
 	"quotawatcher/internal/cache"
 	"quotawatcher/internal/model"
+	"quotawatcher/internal/paths"
 	"quotawatcher/internal/provider"
 	"quotawatcher/internal/store"
 )
@@ -155,7 +156,7 @@ func buildCard(key string, members []Input, set store.Settings, now time.Time) C
 	}
 	for _, x := range members {
 		c.Refreshing = c.Refreshing || x.Refreshing
-		c.Sources = append(c.Sources, SourceView{InstanceID: x.Instance.ID, Name: x.Instance.Name, Dir: x.Instance.Dir})
+		c.Sources = append(c.Sources, SourceView{InstanceID: x.Instance.ID, Name: x.Instance.Name, Dir: paths.Display(x.Instance.Dir)})
 	}
 	sort.Slice(c.Sources, func(i, j int) bool { return c.Sources[i].Name < c.Sources[j].Name })
 	if e.LastError != nil && newer(e.LastErrorAt, e.FetchedAt) {

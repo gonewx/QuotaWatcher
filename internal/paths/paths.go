@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 )
 
 // DataDir 返回应用数据目录（结果缓存、CLI 工作目录）。
@@ -57,4 +58,19 @@ func InstanceID(provider, dir string) (id, realDir string, err error) {
 	}
 	sum := sha256.Sum256([]byte(realDir))
 	return provider + "-" + hex.EncodeToString(sum[:])[:12], realDir, nil
+}
+
+// Display 返回用于界面显示的路径：用户主目录显示为 ~（分享截图时不暴露用户名，也更短）。
+func Display(p string) string {
+	home, err := os.UserHomeDir()
+	if err != nil || home == "" {
+		return p
+	}
+	if p == home {
+		return "~"
+	}
+	if rel, err := filepath.Rel(home, p); err == nil && rel != "." && !strings.HasPrefix(rel, "..") && !filepath.IsAbs(rel) {
+		return filepath.Join("~", rel)
+	}
+	return p
 }

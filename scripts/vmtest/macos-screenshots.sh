@@ -51,7 +51,16 @@ import sys
 from PIL import Image
 im = Image.open(sys.argv[1]).convert("RGB")
 im.crop((63, 69, 1066, 840)).save("docs/images/dashboard.png", optimize=True)
-im.crop((1096, 80, 1420, 210)).save("docs/images/widget.png", optimize=True)
+# 悬浮窗：按卡片描边自动找边界，圆角外透明，不带桌面背景
+from PIL import ImageDraw
+reg = im.crop((1096, 80, 1420, 210))
+mask = reg.convert("L").point(lambda v: 255 if v < 236 else 0)
+x0, y0, x1, y1 = mask.getbbox()
+card = reg.crop((x0, y0, x1, y1)).convert("RGBA")
+round_ = Image.new("L", card.size, 0)
+ImageDraw.Draw(round_).rounded_rectangle([0, 0, card.width - 1, card.height - 1], 10, fill=255)
+card.putalpha(round_)
+card.save("docs/images/widget.png", optimize=True)
 im.crop((63, 69, 1420, 840)).save("docs/images/overview.png", optimize=True)
 PY
 
