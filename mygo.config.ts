@@ -13,6 +13,9 @@ export default defineConfig({
   name: "QuotaWatcher",
   // 发布后不要再改：数据目录、单实例锁、窗口状态都以它区分
   identifier: "com.gonewx.quotawatcher",
+  // Windows "应用和功能"中的发布者、文件属性中的公司；macOS Info.plist 中的版权
+  publisher: "gonewx",
+  copyright: "© 2026 gonewx",
   // 版本只在 package.json 维护；release 工作流核对标签 v<version> 与之一致
   version: pkg.version,
   // `mygo dev` runs devCommand and loads devUrl; `mygo build` runs

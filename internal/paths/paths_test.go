@@ -63,3 +63,44 @@ func TestDataDirXDG(t *testing.T) {
 		t.Fatalf("got %q", got)
 	}
 }
+
+func TestDisplayFor(t *testing.T) {
+	cases := []struct{ goos, home, p, want string }{
+		{"linux", "/home/u", "/home/u/.claude", "~/.claude"},
+		{"darwin", "/Users/u", "/Users/u", "~"},
+		{"linux", "/home/u", "/opt/claude", "/opt/claude"},
+		{"linux", "/home/u", "/home/user2/.claude", "/home/user2/.claude"},
+		{"windows", `C:\Users\u`, `C:\Users\u\.claude`, `%USERPROFILE%\.claude`},
+		{"windows", `C:\Users\u`, `c:\users\U\.codex`, `%USERPROFILE%\.codex`},
+		{"windows", `C:\Users\u`, `D:\profiles\.claude`, `D:\profiles\.claude`},
+	}
+	for _, c := range cases {
+		if got := displayFor(c.goos, c.home, c.p); got != c.want {
+			t.Errorf("displayFor(%s, %q) = %q, want %q", c.goos, c.p, got, c.want)
+		}
+	}
+}
+
+func TestExpandFor(t *testing.T) {
+	env := func(k string) string {
+		return map[string]string{"USERPROFILE": `C:\Users\u`, "APPDATA": `C:\Users\u\AppData\Roaming`, "HOME": "/home/u", "XDG": "/x"}[k]
+	}
+	cases := []struct{ goos, home, in, want string }{
+		{"linux", "/home/u", "~/.claude-pro", "/home/u/.claude-pro"},
+		{"linux", "/home/u", "~", "/home/u"},
+		{"linux", "/home/u", "$HOME/.c", "/home/u/.c"},
+		{"linux", "/home/u", "${XDG}/c", "/x/c"},
+		{"linux", "/home/u", "/abs/path", "/abs/path"},
+		{"windows", `C:\Users\u`, `%USERPROFILE%\.claude-pro`, `C:\Users\u\.claude-pro`},
+		{"windows", `C:\Users\u`, `%userprofile%\.codex`, `C:\Users\u\.codex`},
+		{"windows", `C:\Users\u`, `~\.claude`, `C:\Users\u\.claude`},
+		{"windows", `C:\Users\u`, `%APPDATA%\x`, `C:\Users\u\AppData\Roaming\x`},
+		{"windows", `C:\Users\u`, `%NOPE%\x`, `%NOPE%\x`},
+		{"windows", `C:\Users\u`, `  D:\p  `, `D:\p`},
+	}
+	for _, c := range cases {
+		if got := expandFor(c.goos, c.home, c.in, env); got != c.want {
+			t.Errorf("expandFor(%s, %q) = %q, want %q", c.goos, c.in, got, c.want)
+		}
+	}
+}

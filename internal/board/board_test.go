@@ -2,6 +2,7 @@ package board
 
 import (
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -183,7 +184,11 @@ func TestBuildSourceDirUsesTilde(t *testing.T) {
 	for _, c := range b.Sections[0].Cards {
 		got[c.Sources[0].InstanceID] = c.Sources[0].Dir
 	}
-	if got["1"] != filepath.Join("~", ".claude") || got["2"] != "/opt/claude" {
+	want := "~/.claude"
+	if runtime.GOOS == "windows" {
+		want = `%USERPROFILE%\.claude`
+	}
+	if got["1"] != want || got["2"] != "/opt/claude" {
 		t.Fatalf("%v", got)
 	}
 }

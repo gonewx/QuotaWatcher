@@ -47,7 +47,7 @@ function row(inst: InstanceView) {
 
 function addForm() {
   const prov = h("select", {}, ...providers.map((p) => h("option", { value: p.id }, p.name)));
-  const dir = h("input", { placeholder: "配置目录路径，如 ~/.claude-pro", class: "grow" });
+  const dir = h("input", { placeholder: "配置目录路径，如 ~/.claude-pro 或 %USERPROFILE%\\.claude-pro", class: "grow" });
   const name = h("input", { placeholder: "显示名（可选）" });
   const form = h(
     "form",

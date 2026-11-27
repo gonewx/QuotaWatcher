@@ -231,7 +231,7 @@ func (s *Service) Providers() []ProviderInfo {
 
 // AddInstance 手动添加一个配置目录，并立即刷新它。
 func (s *Service) AddInstance(providerID, dir, name string) (InstanceView, error) {
-	inst, err := s.a.store.Add(providerID, expandHome(dir), name)
+	inst, err := s.a.store.Add(providerID, paths.Expand(dir), name)
 	if err != nil {
 		return InstanceView{}, err
 	}
@@ -311,11 +311,3 @@ func (s *Service) SaveSettings(set store.Settings) error {
 	return nil
 }
 
-func expandHome(p string) string {
-	if len(p) >= 2 && p[:2] == "~/" {
-		if h, err := os.UserHomeDir(); err == nil {
-			return h + p[1:]
-		}
-	}
-	return p
-}
