@@ -103,7 +103,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
-        run: bun run build -- -platform "${{ matrix.platform }}" -upload
+        # 各平台并行上传同名的 SHA256SUMS 偶尔会冲突（HTTP 422 already exists），失败时错开时间重试一次
+        run: |
+          bun run build -- -platform "${{ matrix.platform }}" -upload || {
+            sleep $((RANDOM % 20 + 10))
+            bun run build -- -platform "${{ matrix.platform }}" -upload
+          }
 
   appimage:
     needs: draft-release
