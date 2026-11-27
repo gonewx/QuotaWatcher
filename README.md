@@ -89,3 +89,7 @@ bun run build:appimage # Linux AppImage
 ```
 
 VM end-to-end tests live in `scripts/vmtest/`; the release process is in [docs/RELEASING.md](docs/RELEASING.md).
+
+## License
+
+[MIT](LICENSE)

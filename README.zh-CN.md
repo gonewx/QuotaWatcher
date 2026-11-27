@@ -87,3 +87,7 @@ bun run build:appimage # Linux AppImage
 ```
 
 虚拟机端到端测试见 `scripts/vmtest/`，发布流程见 [docs/RELEASING.md](docs/RELEASING.md)。
+
+## 许可证
+
+[MIT](LICENSE)
