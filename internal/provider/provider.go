@@ -33,6 +33,12 @@ type Session interface {
 	Done(stdout []byte) bool
 }
 
+// LoginPrompter 由可能在未登录时进入交互式登录（打开浏览器、等待回调）的提供商实现。
+// LoginRequired 依据目前已收到的 stderr 判断 CLI 是否在等待登录；为真时运行器立即结束进程。
+type LoginPrompter interface {
+	LoginRequired(stderr []byte) bool
+}
+
 // ErrNotLoggedIn 表示 CLI 未登录或不处于订阅模式。
 var ErrNotLoggedIn = errors.New("未登录或非订阅模式")
 

@@ -94,8 +94,13 @@ func (a *app) fetch(ctx context.Context, inst model.Instance) {
 			re = &runner.Error{Kind: runner.KindExit, Msg: err.Error()}
 		}
 		entry = cache.ApplyFailure(entry, re, now)
+		if re.Kind == runner.KindNotLoggedIn {
+			// 未登录时反复运行 CLI 没有意义（agy 还会尝试打开浏览器登录）：暂停自动刷新，等用户登录后手动刷新
+			a.sched.SetPaused(inst.ID, true)
+		}
 	} else {
 		entry = cache.ApplySuccess(entry, acc, res, now)
+		a.sched.SetPaused(inst.ID, false)
 	}
 	if err := cache.Save(entry); err != nil {
 		log.Printf("写缓存 %s 失败：%v", inst.ID, err)

@@ -1,12 +1,15 @@
 package provider
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
+	"strings"
 	"time"
 
 	"quotawatcher/internal/model"
@@ -65,7 +68,68 @@ func (Agy) ReadAccount(dir string) (model.Account, error) {
 }
 
 func (Agy) Command(dir string, baseEnv []string) (args, env []string) {
-	return []string{"-p", "/quota", "--output-format", "json", "--log-file", agyLogPath()}, append([]string(nil), baseEnv...)
+	env = append([]string(nil), baseEnv...)
+	if d := ensureNoBrowserDir(); d != "" {
+		env = prependPath(env, d)
+	}
+	return []string{"-p", "/quota", "--output-format", "json", "--log-file", agyLogPath()}, env
+}
+
+// agy 未登录时，print 模式会自动进入交互式 OAuth：用 PATH 中的 xdg-open 等打开浏览器，
+// 再等待回调。后台轮询绝不能弹出浏览器，因此把这些命令替换成什么都不做的脚本。
+// 实测 agy 按子进程 PATH 查找 xdg-open；Windows 上不放替身（agy 用 rundll32，无法可靠替换），
+// 依靠运行器检测到登录提示后立即结束进程、调度器暂停自动刷新来兜底。
+var browserOpeners = []string{"xdg-open", "x-www-browser", "www-browser", "sensible-browser", "gio", "gnome-open", "kde-open", "wslview", "open"}
+
+const noBrowserScript = "#!/bin/sh\n# QuotaWatcher：后台查询时不打开浏览器\nexit 0\n"
+
+// noBrowserDir 位于 CLI 工作目录之外，避免出现在 agy 的工作区里。
+func noBrowserDir() string { return filepath.Join(paths.DataDir(), "nobrowser") }
+
+// ensureNoBrowserDir 创建替身脚本目录，失败或不适用时返回空串。
+func ensureNoBrowserDir() string {
+	if runtime.GOOS == "windows" {
+		return ""
+	}
+	d := noBrowserDir()
+	if err := os.MkdirAll(d, 0o755); err != nil {
+		return ""
+	}
+	for _, n := range browserOpeners {
+		f := filepath.Join(d, n)
+		if b, err := os.ReadFile(f); err == nil && string(b) == noBrowserScript {
+			continue
+		}
+		if err := os.WriteFile(f, []byte(noBrowserScript), 0o755); err != nil {
+			return ""
+		}
+		_ = os.Chmod(f, 0o755)
+	}
+	return d
+}
+
+// prependPath 把 dir 放到 PATH 最前面（替换已有的 PATH 项，没有时新增）。
+func prependPath(env []string, dir string) []string {
+	sep := string(os.PathListSeparator)
+	for i, kv := range env {
+		if strings.HasPrefix(kv, "PATH=") {
+			env[i] = "PATH=" + dir + sep + strings.TrimPrefix(kv, "PATH=")
+			return env
+		}
+	}
+	return append(env, "PATH="+dir)
+}
+
+// agy 在 print 模式下需要登录时会向 stderr 打印登录链接并等待授权码。
+var agyLoginMarkers = [][]byte{[]byte("Authentication required"), []byte("Please visit the URL to log in")}
+
+func (Agy) LoginRequired(stderr []byte) bool {
+	for _, m := range agyLoginMarkers {
+		if bytes.Contains(stderr, m) {
+			return true
+		}
+	}
+	return false
 }
 
 var agyWindowLabels = map[string]struct {
@@ -78,6 +142,7 @@ func (Agy) Parse(stdout []byte, fetchedAt time.Time) (model.ParseResult, error) 
 	var out struct {
 		Status   string `json:"status"`
 		Response string `json:"response"`
+		Error    string `json:"error"`
 		Command  struct {
 			Data struct {
 				Groups []struct {
@@ -98,7 +163,14 @@ func (Agy) Parse(stdout []byte, fetchedAt time.Time) (model.ParseResult, error) 
 		return model.ParseResult{}, fmt.Errorf("无法解析 CLI 输出：%w", err)
 	}
 	if out.Status != "SUCCESS" {
-		return model.ParseResult{}, fmt.Errorf("CLI 返回错误：%s", truncate(out.Response, 300))
+		msg := out.Error
+		if msg == "" {
+			msg = out.Response
+		}
+		if strings.Contains(strings.ToLower(msg), "authentication") {
+			return model.ParseResult{}, ErrNotLoggedIn
+		}
+		return model.ParseResult{}, fmt.Errorf("CLI 返回错误：%s", truncate(msg, 300))
 	}
 	var res model.ParseResult
 	for gi, g := range out.Command.Data.Groups {

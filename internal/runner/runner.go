@@ -172,11 +172,19 @@ func (r *Runner) Fetch(ctx context.Context, p provider.Provider, dir string, now
 			return model.ParseResult{}, &Error{KindExit, "无法写入请求：" + err.Error()}
 		}
 	}
-	cmd.Stdout, cmd.Stderr = sw, &stderr
+	// 需要登录时 CLI 会尝试打开浏览器并等待回调：一旦在 stderr 看到登录提示就结束进程
+	ew := &loginWatcher{buf: &stderr}
+	if lp, ok := p.(provider.LoginPrompter); ok {
+		ew.detect, ew.stop = lp.LoginRequired, stop
+	}
+	cmd.Stdout, cmd.Stderr = sw, ew
 	setProcessGroup(cmd)
 	cmd.WaitDelay = 2 * time.Second
 
 	runErr := cmd.Run()
+	if ew.triggered() || (runErr != nil && ew.detect != nil && ew.detect(ew.bytes())) {
+		return model.ParseResult{}, &Error{KindNotLoggedIn, fmt.Sprintf("%s 需要登录：请在终端运行 %s 完成登录，然后手动刷新（已暂停自动刷新）", p.BinaryName(), p.BinaryName())}
+	}
 	if sw.finished() {
 		runErr = nil // 我们在拿到完整响应后主动结束了进程
 	} else if ctx.Err() == context.DeadlineExceeded {
@@ -192,7 +200,7 @@ func (r *Runner) Fetch(ctx context.Context, p provider.Provider, dir string, now
 	res, err := p.Parse(stdout.Bytes(), now)
 	switch {
 	case errors.Is(err, provider.ErrNotLoggedIn):
-		return model.ParseResult{}, &Error{KindNotLoggedIn, "未登录或非订阅模式：请在该目录用订阅账号登录 " + p.BinaryName()}
+		return model.ParseResult{}, &Error{KindNotLoggedIn, "未登录或非订阅模式：请在该目录用订阅账号登录 " + p.BinaryName() + "，然后手动刷新（已暂停自动刷新）"}
 	case err != nil:
 		return model.ParseResult{}, &Error{KindParse, err.Error()}
 	case len(res.Windows) == 0 && res.RawFallback == "":
@@ -219,6 +227,34 @@ func (w *sessionWriter) Write(b []byte) (int, error) {
 		w.stop()
 	}
 	return n, err
+}
+
+// loginWatcher 收集 stderr；detect 判定 CLI 在等待登录时结束进程。
+type loginWatcher struct {
+	mu     sync.Mutex
+	buf    *bytes.Buffer
+	detect func([]byte) bool
+	stop   func()
+	hit    bool
+}
+
+func (w *loginWatcher) Write(b []byte) (int, error) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	n, err := w.buf.Write(b)
+	if w.detect != nil && !w.hit && w.detect(w.buf.Bytes()) {
+		w.hit = true
+		w.stop()
+	}
+	return n, err
+}
+
+func (w *loginWatcher) triggered() bool { w.mu.Lock(); defer w.mu.Unlock(); return w.hit }
+
+func (w *loginWatcher) bytes() []byte {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return append([]byte(nil), w.buf.Bytes()...)
 }
 
 func (w *sessionWriter) finished() bool { w.mu.Lock(); defer w.mu.Unlock(); return w.ok }

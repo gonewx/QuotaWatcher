@@ -1,8 +1,11 @@
 package provider
 
 import (
+	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -154,5 +157,51 @@ func TestAgyKinds(t *testing.T) {
 		if w.Kind != want {
 			t.Fatalf("%s kind %q", w.Key, w.Kind)
 		}
+	}
+}
+
+func TestAgyParseAuthErrorIsNotLoggedIn(t *testing.T) {
+	_, err := Agy{}.Parse([]byte(`{"status":"ERROR","response":"","error":"authentication failed or timed out"}`), time.Now())
+	if !errors.Is(err, ErrNotLoggedIn) {
+		t.Fatalf("%v", err)
+	}
+	_, err = Agy{}.Parse([]byte(`{"status":"ERROR","response":"","error":"backend down"}`), time.Now())
+	if err == nil || errors.Is(err, ErrNotLoggedIn) || !strings.Contains(err.Error(), "backend down") {
+		t.Fatalf("%v", err)
+	}
+}
+
+func TestAgyLoginRequired(t *testing.T) {
+	if !(Agy{}).LoginRequired([]byte("\nAuthentication required. Please visit the URL to log in:\n  https://accounts.google.com/...")) {
+		t.Fatal("marker not detected")
+	}
+	if (Agy{}).LoginRequired([]byte("some other warning")) {
+		t.Fatal("false positive")
+	}
+}
+
+func TestAgyCommandHidesBrowser(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows 不放浏览器替身")
+	}
+	setHome(t, t.TempDir())
+	_, env := Agy{}.Command("/d", []string{"PATH=/usr/bin", "A=1"})
+	var path string
+	n := 0
+	for _, kv := range env {
+		if strings.HasPrefix(kv, "PATH=") {
+			path, n = strings.TrimPrefix(kv, "PATH="), n+1
+		}
+	}
+	first := strings.Split(path, string(os.PathListSeparator))[0]
+	if n != 1 || first != noBrowserDir() || !strings.HasSuffix(path, "/usr/bin") {
+		t.Fatalf("%v", env)
+	}
+	fi, err := os.Stat(filepath.Join(first, "xdg-open"))
+	if err != nil || fi.Mode()&0o111 == 0 {
+		t.Fatalf("shim: %v %v", fi, err)
+	}
+	if out, err := exec.Command(filepath.Join(first, "xdg-open"), "https://example.com").CombinedOutput(); err != nil || len(out) != 0 {
+		t.Fatalf("%q %v", out, err)
 	}
 }

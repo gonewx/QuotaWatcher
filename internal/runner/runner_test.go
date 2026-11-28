@@ -245,3 +245,31 @@ func TestResolveBinaryInteractiveShell(t *testing.T) {
 		t.Fatalf("%q %v", got, err)
 	}
 }
+
+// loginProvider 模拟未登录时会等待 OAuth 回调的 CLI（如 agy）。
+type loginProvider struct{ fakeProvider }
+
+func (loginProvider) LoginRequired(b []byte) bool { return strings.Contains(string(b), "Authentication required") }
+
+func TestFetchStopsWhenLoginRequired(t *testing.T) {
+	home := setupEnv(t)
+	bin := writeScript(t, filepath.Join(home, "b", "fakecli"), `echo "Authentication required. Please visit the URL" >&2; sleep 30 & wait`)
+	r := &Runner{BinaryOverrides: map[string]string{"fake": bin}, Timeout: 20 * time.Second}
+	start := time.Now()
+	_, err := r.Fetch(context.Background(), loginProvider{}, "/d", time.Now())
+	if kindOf(err) != KindNotLoggedIn {
+		t.Fatalf("%v", err)
+	}
+	if d := time.Since(start); d > 3*time.Second {
+		t.Fatalf("took %v", d)
+	}
+}
+
+func TestFetchLoginMarkerIgnoredWithoutPrompter(t *testing.T) {
+	home := setupEnv(t)
+	bin := writeScript(t, filepath.Join(home, "b", "fakecli"), `echo "Authentication required" >&2; echo ok`)
+	r := &Runner{BinaryOverrides: map[string]string{"fake": bin}}
+	if _, err := r.Fetch(context.Background(), fakeProvider{}, "/d", time.Now()); err != nil {
+		t.Fatalf("%v", err)
+	}
+}

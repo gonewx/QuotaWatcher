@@ -201,6 +201,11 @@ func Tightest(b Board) []TrayLine {
 					}
 				}
 			}
+			if c.ErrorKind == "not_logged_in" {
+				// 未登录时已暂停自动刷新，旧数据不再更新：托盘直接提示需要登录
+				out = append(out, TrayLine{Text: fmt.Sprintf("%s · %s · 需要登录", s.ProviderName, c.Title), Level: "warn", used: 100})
+				continue
+			}
 			if best == nil {
 				continue
 			}

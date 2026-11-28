@@ -31,6 +31,7 @@ type Scheduler struct {
 	intervals   map[string]time.Duration
 	lastAttempt map[string]time.Time
 	running     map[string]bool
+	paused      map[string]bool // 需要用户处理（如未登录）的实例：不自动刷新，只响应手动刷新
 	listeners   []func()
 }
 
@@ -45,7 +46,7 @@ func New(fetch Fetcher, concurrency int, now func() time.Time) *Scheduler {
 	return &Scheduler{
 		Timeout: 70 * time.Second, fetch: fetch, sem: make(chan struct{}, concurrency), now: now,
 		ctx: context.Background(), insts: map[string]model.Instance{}, intervals: map[string]time.Duration{},
-		lastAttempt: map[string]time.Time{}, running: map[string]bool{},
+		lastAttempt: map[string]time.Time{}, running: map[string]bool{}, paused: map[string]bool{},
 	}
 }
 
@@ -60,6 +61,25 @@ func (s *Scheduler) SetInstances(insts []model.Instance, intervals map[string]ti
 		s.order = append(s.order, in.ID)
 	}
 	s.intervals = intervals
+}
+
+// SetPaused 暂停或恢复实例的自动刷新；手动刷新（RefreshNow）不受影响。
+// 暂停状态与实例列表无关，SetInstances 不会清除它。
+func (s *Scheduler) SetPaused(id string, paused bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if paused {
+		s.paused[id] = true
+	} else {
+		delete(s.paused, id)
+	}
+}
+
+// Paused 报告实例的自动刷新是否已暂停。
+func (s *Scheduler) Paused(id string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.paused[id]
 }
 
 // OnChange 注册运行状态变化回调（刷新开始、结束）。
@@ -119,7 +139,7 @@ func (s *Scheduler) tick() {
 	var due []string
 	for _, id := range s.order {
 		iv := s.intervals[id]
-		if iv > 0 && !now.Before(s.lastAttempt[id].Add(iv)) {
+		if iv > 0 && !s.paused[id] && !now.Before(s.lastAttempt[id].Add(iv)) {
 			due = append(due, id)
 		}
 	}

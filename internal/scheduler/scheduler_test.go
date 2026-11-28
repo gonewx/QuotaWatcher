@@ -199,3 +199,31 @@ func TestOnChangeCalled(t *testing.T) {
 		t.Fatalf("%d", calls.Load())
 	}
 }
+
+func TestPausedSkipsTickButAllowsManual(t *testing.T) {
+	var cnt counter
+	s, c := newSched(cnt.fetch, 2)
+	s.SetInstances(insts("a", "b"))
+	s.RefreshNow()
+	s.Wait()
+	s.SetPaused("a", true)
+	s.SetInstances(insts("a", "b")) // 暂停跨实例列表更新保留
+	c.add(11 * time.Minute)
+	s.tick()
+	s.Wait()
+	if cnt.get("a") != 1 || cnt.get("b") != 2 {
+		t.Fatalf("tick: %v", cnt.n)
+	}
+	s.RefreshNow("a")
+	s.Wait()
+	if cnt.get("a") != 2 || !s.Paused("a") {
+		t.Fatalf("manual: %v", cnt.n)
+	}
+	s.SetPaused("a", false)
+	c.add(11 * time.Minute)
+	s.tick()
+	s.Wait()
+	if cnt.get("a") != 3 {
+		t.Fatalf("resumed: %v", cnt.n)
+	}
+}
