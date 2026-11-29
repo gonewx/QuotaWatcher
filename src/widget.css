@@ -56,6 +56,9 @@ html, body { margin: 0; background: transparent; overflow: hidden; }
 .level-warn .fill { background: var(--warn); }
 .level-crit .fill { background: var(--crit); }
 .level-crit .pct { color: var(--crit); }
+.val { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.level-warn .level-text { color: var(--warn); }
+.level-crit .level-text { color: var(--crit); }
 .pct { font-variant-numeric: tabular-nums; min-width: 2.6em; text-align: right; }
 .est { opacity: 0.6; }
 .empty { color: var(--muted); }

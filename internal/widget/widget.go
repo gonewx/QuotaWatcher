@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"quotawatcher/internal/board"
+	"quotawatcher/internal/model"
 )
 
 // Item 是悬浮窗一行中的一项。
@@ -14,9 +15,13 @@ type Item struct {
 	Key         string     `json:"key"`
 	Label       string     `json:"label"`
 	Level       string     `json:"level"`
+	Type        string     `json:"type"` // "" 百分比 | balance | count
 	UsedPercent float64    `json:"usedPercent"`
 	ResetsAt    *time.Time `json:"resetsAt"`
 	Estimated   bool       `json:"estimated"`
+	Value       float64    `json:"value"`
+	Unit        string     `json:"unit"`
+	DepletesAt  *time.Time `json:"depletesAt"`
 	Hint        string     `json:"hint"` // 窗口全名与来源
 }
 
@@ -50,7 +55,7 @@ func shortTitle(s string) string {
 	return s
 }
 
-// rowLabel：以工具简称（GE / CL / CO）为前缀，不同工具里同名账号也能分清。
+// rowLabel：以工具简称（GE / CL / CO / CB）为前缀，不同工具里同名账号也能分清。
 // 多组卡片（Antigravity）用组名：GE·Gemini、GE·Claude·GPT；单组用账号或实例名：CL·bob、CO·user。
 func rowLabel(c board.Card, g board.GroupView) string {
 	name := g.Name
@@ -87,7 +92,8 @@ func itemLabel(w board.WindowView) string {
 	return w.Label
 }
 
-// defaultKeys 取每类（5h、week）已用最高的一项，按 5h、week 顺序。
+// defaultKeys 取每类（5h、week）已用最高的一项，按 5h、week 顺序；
+// 没有这两类窗口的组（如 Colab）默认显示全部余额与计数。
 func defaultKeys(g board.GroupView) []string {
 	var out []string
 	for _, kind := range []string{"5h", "week"} {
@@ -101,6 +107,13 @@ func defaultKeys(g board.GroupView) []string {
 			out = append(out, g.Windows[best].Key)
 		}
 	}
+	if len(out) == 0 {
+		for _, w := range g.Windows {
+			if w.Type == model.TypeBalance || w.Type == model.TypeCount {
+				out = append(out, w.Key)
+			}
+		}
+	}
 	return out
 }
 
@@ -110,6 +123,11 @@ func selected(g board.GroupView, rowKey string, pins map[string][]string) ([]str
 		return p, true
 	}
 	return defaultKeys(g), false
+}
+
+// hintPath 用 " · " 连接非空的各段（Colab 等单组卡片的组名为空）。
+func hintPath(parts ...string) string {
+	return strings.Join(slices.DeleteFunc(parts, func(s string) bool { return s == "" }), " · ")
 }
 
 func sources(c board.Card) string {
@@ -134,9 +152,9 @@ func Rows(b board.Board, pins map[string][]string) []Row {
 						continue
 					}
 					row.Items = append(row.Items, Item{
-						Key: w.Key, Label: itemLabel(w), Level: w.Level, UsedPercent: w.UsedPercent,
-						ResetsAt: w.ResetsAt, Estimated: w.Estimated,
-						Hint: c.Title + " · " + g.Name + " · " + w.Label + "（来源：" + sources(c) + "）",
+						Key: w.Key, Label: itemLabel(w), Level: w.Level, Type: w.Type, UsedPercent: w.UsedPercent,
+						ResetsAt: w.ResetsAt, Estimated: w.Estimated, Value: w.Value, Unit: w.Unit, DepletesAt: w.DepletesAt,
+						Hint: hintPath(c.Title, g.Name, w.Label) + "（来源：" + sources(c) + "）",
 					})
 				}
 				if len(row.Items) > 0 {

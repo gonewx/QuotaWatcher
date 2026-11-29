@@ -62,9 +62,13 @@ export interface Item {
   key: string;
   label: string;
   level: string;
+  type: string;
   usedPercent: number;
   resetsAt: string | null;
   estimated: boolean;
+  value: number;
+  unit: string;
+  depletesAt: string | null;
   hint: string;
 }
 
@@ -113,12 +117,17 @@ export interface WindowView {
   key: string;
   label: string;
   kind: string;
+  type: string;
   pinned: boolean;
   hint: string;
   level: string;
   usedPercent: number;
   resetsAt: string | null;
   estimated: boolean;
+  value: number;
+  unit: string;
+  ratePerHour: number;
+  depletesAt: string | null;
 }
 
 // ---- Services ----

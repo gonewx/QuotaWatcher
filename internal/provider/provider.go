@@ -16,7 +16,7 @@ type Provider interface {
 	ID() string
 	Name() string
 	ShortName() string // 未识别账号卡片标题的前缀，如 "Claude"
-	Code() string      // 悬浮窗行名前缀的两字母简称：GE / CL / CO
+	Code() string      // 悬浮窗行名前缀的两字母简称：GE / CL / CO / CB
 	BinaryName() string
 	DefaultDirs() []string
 	ValidateDir(dir string) error
@@ -42,7 +42,7 @@ type LoginPrompter interface {
 // ErrNotLoggedIn 表示 CLI 未登录或不处于订阅模式。
 var ErrNotLoggedIn = errors.New("未登录或非订阅模式")
 
-var all = []Provider{Agy{}, Claude{}, Codex{}}
+var all = []Provider{Agy{}, Claude{}, Codex{}, Colab{}}
 
 // All 返回全部提供商，顺序即看板分区顺序。
 func All() []Provider { return all }

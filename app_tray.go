@@ -36,7 +36,7 @@ func setupTray(a *app, show func()) error {
 				Click: func(it *mygo.MenuItem, _ *mygo.Window) { _ = a.setWidgetVisible(!a.store.Settings().WidgetEnabled) }},
 			mygo.Separator(),
 		}
-		lines := board.Tightest(b)
+		lines := board.Tightest(b, a.store.Settings())
 		if len(lines) == 0 {
 			items = append(items, &mygo.MenuItem{Label: "暂无数据", Disabled: true})
 		}

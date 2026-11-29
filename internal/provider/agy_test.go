@@ -130,10 +130,10 @@ func TestAgyCommandUsesOwnLogFile(t *testing.T) {
 
 func TestRegistry(t *testing.T) {
 	all := All()
-	if len(all) != 3 || all[0].ID() != "antigravity-cli" || all[1].ID() != "claude-code" || all[2].ID() != "codex-cli" {
+	if len(all) != 4 || all[0].ID() != "antigravity-cli" || all[1].ID() != "claude-code" || all[2].ID() != "codex-cli" || all[3].ID() != "colab-cli" {
 		t.Fatal("order")
 	}
-	codes := map[string]string{"antigravity-cli": "GE", "claude-code": "CL", "codex-cli": "CO"}
+	codes := map[string]string{"antigravity-cli": "GE", "claude-code": "CL", "codex-cli": "CO", "colab-cli": "CB"}
 	for _, p := range all {
 		if p.Code() != codes[p.ID()] {
 			t.Fatalf("%s code %q", p.ID(), p.Code())

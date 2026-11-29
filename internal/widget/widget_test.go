@@ -170,3 +170,34 @@ func TestRowLabelUnidentifiedKeepsPrefixedTitle(t *testing.T) {
 		t.Fatalf("%q", rows[0].Label)
 	}
 }
+
+func colabBoard() board.Board {
+	dep := time.Date(2026, 11, 30, 0, 0, 0, 0, time.UTC)
+	return board.Board{Sections: []board.Section{{ProviderID: "colab-cli", Cards: []board.Card{{
+		Key: "k1", Title: "Colab·默认", BaseTitle: "默认", ProviderShort: "Colab", ProviderCode: "CB", Unidentified: true,
+		Groups: []board.GroupView{{Name: "", Windows: []board.WindowView{
+			{Key: "balance", Label: "余额", Type: "balance", Value: 194.61, Unit: "CU", RatePerHour: 2.33, DepletesAt: &dep, Level: "ok"},
+			{Key: "assignments", Label: "运行时", Type: "count", Value: 1, Level: "ok"},
+		}}},
+	}}}}}
+}
+
+func TestRowsColabDefaultsToBalanceAndCount(t *testing.T) {
+	rows := Rows(colabBoard(), nil)
+	if len(rows) != 1 || rows[0].Label != "CB·默认" || !reflect.DeepEqual(keys(rows[0]), []string{"balance", "assignments"}) {
+		t.Fatalf("%+v", rows)
+	}
+	it := rows[0].Items[0]
+	if it.Type != "balance" || it.Value != 194.61 || it.Unit != "CU" || it.DepletesAt == nil || it.Label != "余额" || it.Hint != "Colab·默认 · 余额（来源：）" {
+		t.Fatalf("%+v", it)
+	}
+}
+
+func TestRowsColabUnpinCount(t *testing.T) {
+	rk := RowKey("k1", "")
+	pins := TogglePin(nil, colabBoard(), rk, "assignments", false)
+	rows := Rows(colabBoard(), pins)
+	if !reflect.DeepEqual(keys(rows[0]), []string{"balance"}) {
+		t.Fatalf("%+v", rows)
+	}
+}

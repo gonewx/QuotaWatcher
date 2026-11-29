@@ -61,6 +61,11 @@ export function formatAbsolute(t: string | null, now: Date): string {
   return `${d.getMonth() + 1}/${d.getDate()} ${hm}`;
 }
 
+/** 数值至多保留一位小数，如 "194.6"、"10"。 */
+export function formatValue(v: number): string {
+  return String(Math.round(v * 10) / 10);
+}
+
 export type ResetDisplay = "countdown" | "absolute" | "both";
 export const RESET_DISPLAY_CYCLE: ResetDisplay[] = ["both", "countdown", "absolute"];
 export const RESET_DISPLAY_LABELS: Record<ResetDisplay, string> = { both: "倒计时 + 具体时间", countdown: "倒计时", absolute: "具体时间" };

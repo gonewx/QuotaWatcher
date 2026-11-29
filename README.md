@@ -30,7 +30,7 @@ The widget: translucent and always on top. Row names start with a tool code (GE 
 - **Official subscriptions only**: no API key balances, no third-party relay usage.
 - **Not real-time to the second**: each refresh launches the CLI (about 4 seconds for Claude), so the default interval is 15 minutes and the shortest is 5. Between refreshes the dashboard shows the last result with "N minutes ago".
 - **Depends on CLI output**: Claude's `/usage` prints human-readable text, which may change when the CLI is updated. The card then shows the raw text instead of failing, and the progress bars come back once this app is updated.
-- **One Antigravity account only**: agy keeps its login in the system, not in the config directory, so only the currently logged-in account can be shown.
+- **One Antigravity account only**: agy keeps its login in the system, not in the config directory, so only the currently logged-in account can be shown. The same goes for Colab CLI, whose login lives in the system keyring.
 - **Side effects of the official CLIs**: every check is a real run of the official CLI, which may update its own launch counters and logs; Codex may also start MCP servers from its own configuration.
 - **A trade-off on GNOME (Wayland)**: native GNOME Wayland lets no app keep a window on top or out of the Dock, so on GNOME this app runs through XWayland. With fractional scaling text may look soft; set `QUOTAWATCHER_NATIVE_WAYLAND=1` to go back to native Wayland, where you pin the widget yourself (right-click → "Always on Top") and it shows in the Dock.
 - **Windows installer is not code-signed**: the first run shows a SmartScreen prompt.
@@ -43,6 +43,7 @@ The widget: translucent and always on top. Row names start with a tool code (GE 
 | Claude Code | `claude -p /usage --output-format json --no-session-persistence --strict-mcp-config` (with `CLAUDE_CONFIG_DIR` for non-default directories) |
 | Antigravity CLI | `agy -p /quota --output-format json` |
 | Codex CLI | `codex app-server`, sending `account/rateLimits/read` and `account/read` (with `CODEX_HOME` for non-default directories) |
+| Colab CLI | `colab usage` (compute-unit balance, hourly usage rate and number of assigned runtimes; the card estimates when the balance runs out at the current rate) |
 
 Commands run in a working directory of the app's own with session saving off, so they leave no session history in your projects.
 

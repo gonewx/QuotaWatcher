@@ -75,6 +75,10 @@ button.icon.spin { animation: spin 1s linear infinite; }
 .level-crit .fill { background: var(--crit); }
 .pct { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pct.est { color: var(--muted); font-style: italic; }
+/* 余额 / 计数：数值占进度条与百分比两列 */
+.win .val { grid-column: span 2; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.level-warn .level-text { color: var(--warn); }
+.level-crit .level-text { color: var(--crit); }
 .reset { text-align: right; font-size: 12px; white-space: nowrap; }
 .error { color: var(--crit); margin: 6px 0 0; }
 .raw { white-space: pre-wrap; font-size: 12px; background: var(--bg); padding: 8px; border-radius: 6px; }

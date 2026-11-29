@@ -30,7 +30,7 @@
 - **只看官方订阅**：不显示 API key 余额，也不显示第三方中转站的用量。
 - **不是秒级实时**：每次刷新都要启动一次 CLI，Claude 约需 4 秒，所以默认每 15 分钟刷新一次，最短 5 分钟。没刷新时，看板显示的是上次的结果，并标注"X 分钟前"。
 - **依赖 CLI 的输出格式**：Claude 的 `/usage` 输出的是给人看的文字，CLI 升级后格式可能变化。届时卡片会直接显示原文，不会报错，但要等本应用更新后才能恢复成进度条显示。
-- **Antigravity 只支持一个账号**：agy 的登录状态存在系统里，不在配置目录里，所以只能看当前登录的那个账号。
+- **Antigravity 只支持一个账号**：agy 的登录状态存在系统里，不在配置目录里，所以只能看当前登录的那个账号。Colab CLI 的登录存在系统钥匙串里，同样只支持一个账号。
 - **会带来官方 CLI 自身的副作用**：每次查询都相当于运行了一次官方 CLI，它可能会更新自己的启动计数、日志等文件，Codex 还可能按自己的配置启动 MCP 服务。
 - **GNOME（Wayland）的取舍**：GNOME 原生 Wayland 不允许应用把窗口置顶，也不允许窗口不出现在 Dock 里，所以本应用在 GNOME 下会改走 XWayland。如果你用分数缩放，字体可能发虚，可以设置 `QUOTAWATCHER_NATIVE_WAYLAND=1` 换回原生 Wayland，但此时悬浮窗需要你右键勾选"置顶"，而且会出现在 Dock 里。
 - **Windows 安装包未做代码签名**：首次运行会看到 SmartScreen 提示。
@@ -43,6 +43,7 @@
 | Claude Code | `claude -p /usage --output-format json --no-session-persistence --strict-mcp-config`（非默认目录时设置 `CLAUDE_CONFIG_DIR`） |
 | Antigravity CLI | `agy -p /quota --output-format json` |
 | Codex CLI | `codex app-server`，发送 `account/rateLimits/read` 和 `account/read` 两个请求（非默认目录时设置 `CODEX_HOME`） |
+| Colab CLI | `colab usage`（计算单元余额、每小时消耗和当前分配的运行时数量；卡片按当前速率推算余额何时耗尽） |
 
 命令都在应用专用的工作目录里运行，并关闭了会话保存，所以不会在你的项目里留下会话记录。
 

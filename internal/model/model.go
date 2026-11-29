@@ -10,15 +10,27 @@ type Account struct {
 	Plan  string `json:"plan"`
 }
 
-// QuotaWindow 是一个配额窗口，统一使用"已用百分比"口径。
+// 指标类型：决定一个窗口用哪些字段、怎样显示与告警。
+const (
+	TypePercent = ""        // 已用百分比 + 重置时间（AI 工具的订阅配额）
+	TypeBalance = "balance" // 余额 + 单位 + 可选每小时消耗（如 Colab 计算单元）
+	TypeCount   = "count"   // 计数，只显示不告警（如 Colab 当前分配的运行时数量）
+)
+
+// QuotaWindow 是一项指标。Type 为空时是"已用百分比"窗口（旧缓存即此类）；
+// 其他类型使用 Value/Unit/RatePerHour，不使用 UsedPercent/ResetsAt。
 type QuotaWindow struct {
 	Key         string     `json:"key"`
 	Group       string     `json:"group"`
 	Label       string     `json:"label"`
 	Kind        string     `json:"kind"` // "5h" | "week" | ""
+	Type        string     `json:"type,omitempty"`
 	Hint        string     `json:"hint"`
 	UsedPercent float64    `json:"usedPercent"`
 	ResetsAt    *time.Time `json:"resetsAt"`
+	Value       float64    `json:"value,omitempty"`
+	Unit        string     `json:"unit,omitempty"`
+	RatePerHour float64    `json:"ratePerHour,omitempty"` // 余额的每小时消耗，0 表示当前不在消耗
 	Order       int        `json:"order"`
 }
 

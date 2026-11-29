@@ -1,12 +1,24 @@
 // 悬浮小窗：显示核心配额。右键 = 系统窗口菜单（GNOME 下用于置顶），双击 = 打开看板，⋯ = 应用菜单。
 import { Service, events, type Data, type Item } from "./mygo";
-import { formatReset } from "./format";
+import { formatReset, formatValue } from "./format";
 import { h } from "./dom";
 
 let data: Data | null = null;
 const root = document.querySelector<HTMLElement>("#widget")!;
 
+function valueItem(it: Item, now: Date) {
+  const balance = it.type === "balance";
+  const title = balance ? `${it.hint}\n${it.depletesAt ? `按当前速率耗尽：${formatReset(it.depletesAt, now, "both")}` : "当前没有消耗"}` : it.hint;
+  return h(
+    "span",
+    { class: `item level-${it.level}`, title },
+    h("span", { class: "item-label" }, it.label),
+    h("span", { class: `val${balance ? " level-text" : ""}` }, balance ? `${formatValue(it.value)} ${it.unit}` : formatValue(it.value)),
+  );
+}
+
 function item(it: Item, now: Date) {
+  if (it.type === "balance" || it.type === "count") return valueItem(it, now);
   const pct = Math.max(0, Math.min(100, it.usedPercent));
   return h(
     "span",

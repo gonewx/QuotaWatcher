@@ -3,8 +3,10 @@ package board
 
 import (
 	"fmt"
+	"math"
 	"slices"
 	"sort"
+	"strconv"
 	"time"
 
 	"quotawatcher/internal/cache"
@@ -18,12 +20,17 @@ type WindowView struct {
 	Key         string     `json:"key"`
 	Label       string     `json:"label"`
 	Kind        string     `json:"kind"`
+	Type        string     `json:"type"`   // "" 百分比 | balance | count，见 model.Type*
 	Pinned      bool       `json:"pinned"` // 是否显示在悬浮窗
 	Hint        string     `json:"hint"`
 	Level       string     `json:"level"` // ok | warn | crit
 	UsedPercent float64    `json:"usedPercent"`
 	ResetsAt    *time.Time `json:"resetsAt"`
 	Estimated   bool       `json:"estimated"`
+	Value       float64    `json:"value"`
+	Unit        string     `json:"unit"`
+	RatePerHour float64    `json:"ratePerHour"`
+	DepletesAt  *time.Time `json:"depletesAt"` // 余额按取数时的消耗速率推算的耗尽时间；不在消耗时为空
 }
 
 type GroupView struct {
@@ -46,7 +53,7 @@ type Card struct {
 	Unidentified  bool   `json:"unidentified"`
 	BaseTitle     string `json:"baseTitle"` // 不带工具前缀的标题：邮箱或实例名
 	ProviderShort string `json:"providerShort"`
-	ProviderCode  string `json:"providerCode"` // GE / CL / CO
+	ProviderCode  string `json:"providerCode"` // GE / CL / CO / CB
 	Plan        string       `json:"plan"`
 	FetchedAt   *time.Time   `json:"fetchedAt"`
 	Stale       bool         `json:"stale"`
@@ -92,6 +99,75 @@ func level(pct float64, set store.Settings) string {
 		return "warn"
 	}
 	return "ok"
+}
+
+// 余额按剩余可用时长告警。
+const (
+	balanceWarnLeft = 24 * time.Hour
+	balanceCritLeft = 6 * time.Hour
+)
+
+func balanceLevel(w WindowView, now time.Time) string {
+	switch {
+	case w.Value <= 0:
+		return "crit"
+	case w.DepletesAt == nil:
+		return "ok"
+	case w.DepletesAt.Sub(now) <= balanceCritLeft:
+		return "crit"
+	case w.DepletesAt.Sub(now) <= balanceWarnLeft:
+		return "warn"
+	}
+	return "ok"
+}
+
+// windowView 按指标类型生成视图：百分比窗口过了重置时间推测为 0%；余额推算耗尽时间。
+func windowView(w model.QuotaWindow, fetchedAt *time.Time, set store.Settings, now time.Time) WindowView {
+	v := WindowView{Key: w.Key, Label: w.Label, Kind: w.Kind, Type: w.Type, Hint: w.Hint, Value: w.Value, Unit: w.Unit, RatePerHour: w.RatePerHour}
+	switch w.Type {
+	case model.TypeBalance:
+		if w.RatePerHour > 0 && w.Value > 0 && fetchedAt != nil {
+			t := fetchedAt.Add(time.Duration(w.Value / w.RatePerHour * float64(time.Hour)))
+			v.DepletesAt = &t
+		}
+		v.Level = balanceLevel(v, now)
+	case model.TypeCount:
+		v.Level = "ok"
+	default:
+		v.UsedPercent, v.ResetsAt = w.UsedPercent, w.ResetsAt
+		if w.ResetsAt != nil && now.After(*w.ResetsAt) {
+			v.UsedPercent, v.Estimated = 0, true
+		}
+		v.Level = level(v.UsedPercent, set)
+	}
+	return v
+}
+
+// FormatValue 把数值保留至多一位小数，如 194.6、10。
+func FormatValue(v float64) string { return strconv.FormatFloat(math.Round(v*10)/10, 'f', -1, 64) }
+
+// severity 用于在托盘中排序与挑选最紧张的指标：百分比即已用比例，余额按等级折算成告警阈值，计数不参与。
+func severity(w WindowView, set store.Settings) (float64, bool) {
+	switch w.Type {
+	case model.TypeCount:
+		return 0, false
+	case model.TypeBalance:
+		switch w.Level {
+		case "crit":
+			return set.CritPercent, true
+		case "warn":
+			return set.WarnPercent, true
+		}
+		return 0, true
+	}
+	return w.UsedPercent, true
+}
+
+func summary(w WindowView) string {
+	if w.Type == model.TypeBalance {
+		return fmt.Sprintf("%s %s %s", w.Label, FormatValue(w.Value), w.Unit)
+	}
+	return fmt.Sprintf("%s %.0f%%", w.Label, w.UsedPercent)
 }
 
 func newer(a, b *time.Time) bool { return a != nil && (b == nil || a.After(*b)) }
@@ -171,11 +247,7 @@ func buildCard(key string, members []Input, set store.Settings, now time.Time) C
 	sort.SliceStable(wins, func(i, j int) bool { return wins[i].Order < wins[j].Order })
 	idx := map[string]int{}
 	for _, w := range wins {
-		v := WindowView{Key: w.Key, Label: w.Label, Kind: w.Kind, Hint: w.Hint, UsedPercent: w.UsedPercent, ResetsAt: w.ResetsAt}
-		if w.ResetsAt != nil && now.After(*w.ResetsAt) {
-			v.UsedPercent, v.Estimated = 0, true
-		}
-		v.Level = level(v.UsedPercent, set)
+		v := windowView(w, e.FetchedAt, set, now)
 		i, ok := idx[w.Group]
 		if !ok {
 			i = len(c.Groups)
@@ -187,17 +259,18 @@ func buildCard(key string, members []Input, set store.Settings, now time.Time) C
 	return c
 }
 
-// Tightest 返回每张有数据的卡片中已用比例最高的窗口，按已用降序。
-func Tightest(b Board) []TrayLine {
+// Tightest 返回每张有数据的卡片中最紧张的指标，按紧张程度降序。
+func Tightest(b Board, set store.Settings) []TrayLine {
 	var out []TrayLine
 	for _, s := range b.Sections {
 		for _, c := range s.Cards {
 			var best *WindowView
+			bestSev := 0.0
 			for gi := range c.Groups {
 				for wi := range c.Groups[gi].Windows {
 					w := &c.Groups[gi].Windows[wi]
-					if best == nil || w.UsedPercent > best.UsedPercent {
-						best = w
+					if sev, ok := severity(*w, set); ok && (best == nil || sev > bestSev) {
+						best, bestSev = w, sev
 					}
 				}
 			}
@@ -210,8 +283,8 @@ func Tightest(b Board) []TrayLine {
 				continue
 			}
 			out = append(out, TrayLine{
-				Text:  fmt.Sprintf("%s · %s · %s %.0f%%", s.ProviderName, c.Title, best.Label, best.UsedPercent),
-				Level: best.Level, used: best.UsedPercent,
+				Text:  fmt.Sprintf("%s · %s · %s", s.ProviderName, c.Title, summary(*best)),
+				Level: best.Level, used: bestSev,
 			})
 		}
 	}

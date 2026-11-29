@@ -158,7 +158,7 @@ func TestTightest(t *testing.T) {
 		input("2", "claude-code", "b", "amy@x", tp(now), win("当前会话", 50, 0)),
 		input("3", "claude-code", "c", "nodata@x", nil),
 	}, store.DefaultSettings(), now)
-	lines := Tightest(b)
+	lines := Tightest(b, store.DefaultSettings())
 	if len(lines) != 2 || !strings.Contains(lines[0].Text, "bob@x") || !strings.Contains(lines[0].Text, "本周 94%") || lines[0].Level != "crit" || lines[1].Level != "warn" {
 		t.Fatalf("%+v", lines)
 	}
@@ -190,5 +190,66 @@ func TestBuildSourceDirUsesTilde(t *testing.T) {
 	}
 	if got["1"] != want || got["2"] != "/opt/claude" {
 		t.Fatalf("%v", got)
+	}
+}
+
+func balance(value, rate float64) model.QuotaWindow {
+	return model.QuotaWindow{Key: "balance", Label: "余额", Type: model.TypeBalance, Value: value, Unit: "CU", RatePerHour: rate}
+}
+
+func TestBuildBalanceLevelsAndDepletion(t *testing.T) {
+	cases := []struct {
+		value, rate float64
+		level       string
+		hours       float64 // 0 = 不耗尽
+	}{
+		{100, 0, "ok", 0},
+		{100, 2, "ok", 50},
+		{40, 2, "warn", 20},
+		{10, 2, "crit", 5},
+		{0, 0, "crit", 0},
+	}
+	for _, c := range cases {
+		b := Build([]Input{input("1", "colab-cli", "默认", "", tp(now), balance(c.value, c.rate))}, store.DefaultSettings(), now)
+		w := b.Sections[0].Cards[0].Groups[0].Windows[0]
+		if w.Level != c.level || w.Type != model.TypeBalance || w.Value != c.value || w.Unit != "CU" || w.RatePerHour != c.rate {
+			t.Errorf("%+v: %+v", c, w)
+		}
+		switch {
+		case c.hours == 0 && w.DepletesAt != nil:
+			t.Errorf("%+v: 不应有耗尽时间 %v", c, w.DepletesAt)
+		case c.hours > 0 && (w.DepletesAt == nil || !w.DepletesAt.Equal(now.Add(time.Duration(c.hours*float64(time.Hour))))):
+			t.Errorf("%+v: DepletesAt = %v", c, w.DepletesAt)
+		}
+	}
+}
+
+func TestBuildBalanceDepletionCountsFromFetch(t *testing.T) {
+	// 10 小时前取得：余额 40、每小时 2 → 20 小时后（取数时起算）耗尽，此刻只剩 10 小时 → warn
+	b := Build([]Input{input("1", "colab-cli", "默认", "", tp(now.Add(-10*time.Hour)), balance(40, 2))}, store.DefaultSettings(), now)
+	w := b.Sections[0].Cards[0].Groups[0].Windows[0]
+	if w.DepletesAt == nil || !w.DepletesAt.Equal(now.Add(10*time.Hour)) || w.Level != "warn" {
+		t.Fatalf("%+v", w)
+	}
+}
+
+func TestBuildCountIsNeutral(t *testing.T) {
+	b := Build([]Input{input("1", "colab-cli", "默认", "", tp(now),
+		model.QuotaWindow{Key: "assignments", Label: "运行时", Type: model.TypeCount, Value: 3, ResetsAt: tp(now.Add(-time.Hour))})}, store.DefaultSettings(), now)
+	w := b.Sections[0].Cards[0].Groups[0].Windows[0]
+	if w.Level != "ok" || w.Value != 3 || w.Estimated {
+		t.Fatalf("%+v", w)
+	}
+}
+
+func TestTightestBalance(t *testing.T) {
+	b := Build([]Input{
+		input("1", "claude-code", "a", "bob@x", tp(now), win("当前会话", 60, 0)),
+		input("2", "colab-cli", "默认", "", tp(now), balance(10, 2),
+			model.QuotaWindow{Key: "assignments", Label: "运行时", Type: model.TypeCount, Value: 1, Order: 1}),
+	}, store.DefaultSettings(), now)
+	lines := Tightest(b, store.DefaultSettings())
+	if len(lines) != 2 || !strings.Contains(lines[0].Text, "余额 10 CU") || lines[0].Level != "crit" || lines[1].Level != "warn" {
+		t.Fatalf("%+v", lines)
 	}
 }

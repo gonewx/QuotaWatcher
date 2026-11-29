@@ -1,5 +1,5 @@
 import { Service, type Board, type Card, type WindowView } from "./mygo";
-import { RESET_DISPLAY_CYCLE, RESET_DISPLAY_LABELS, formatAgo, formatLocal, formatReset, type ResetDisplay } from "./format";
+import { RESET_DISPLAY_CYCLE, RESET_DISPLAY_LABELS, formatAgo, formatLocal, formatReset, formatValue, type ResetDisplay } from "./format";
 import { errMsg, h, toast } from "./dom";
 
 let current: Board | null = null;
@@ -34,7 +34,31 @@ export function setBoard(b: Board) {
   renderBoard();
 }
 
+// 余额 / 计数：数值占进度条与百分比两列；余额在时间列显示按当前速率推算的耗尽时间
+function valueRow(rowKey: string, w: WindowView, now: Date) {
+  const text = w.type === "balance" ? `${formatValue(w.value)} ${w.unit}${w.ratePerHour > 0 ? ` · ${formatValue(w.ratePerHour)}/小时` : ""}` : formatValue(w.value);
+  const tail =
+    w.type !== "balance"
+      ? h("span", {})
+      : w.depletesAt
+        ? h(
+            "button",
+            { type: "button", class: "reset muted", title: `按取数时的消耗速率推算的耗尽时间：${formatLocal(w.depletesAt)}\n点击切换显示方式（当前：${RESET_DISPLAY_LABELS[resetMode]}）`, onclick: cycleResetMode },
+            `耗尽 ${formatReset(w.depletesAt, now, resetMode)}`,
+          )
+        : h("span", { class: "reset muted", title: "当前没有消耗" }, "未在消耗");
+  return h(
+    "div",
+    { class: `win level-${w.level}`, title: w.hint || "" },
+    h("span", { class: "win-label" }, w.label),
+    h("span", { class: `val${w.type === "balance" ? " level-text" : ""}` }, text),
+    tail,
+    pinButton(rowKey, w),
+  );
+}
+
 function windowRow(rowKey: string, w: WindowView, now: Date) {
+  if (w.type === "balance" || w.type === "count") return valueRow(rowKey, w, now);
   const pct = Math.max(0, Math.min(100, w.usedPercent));
   return h(
     "div",
@@ -79,13 +103,13 @@ function card(c: Card, now: Date) {
       h(
         "div",
         { class: "group" },
-        groups.length > 1 || g.name !== "Claude" || g.custom
+        (g.name && (groups.length > 1 || g.name !== "Claude")) || g.custom
           ? h(
               "div",
               { class: "group-name" },
-              groups.length > 1 || g.name !== "Claude" ? g.name : "",
+              g.name && (groups.length > 1 || g.name !== "Claude") ? g.name : "",
               g.custom
-                ? h("button", { type: "button", class: "link", title: "悬浮窗中此行恢复为默认（5h + 周）", onclick: () => Service.resetWidgetRow(g.rowKey).catch((err) => toast(errMsg(err))) }, "悬浮窗恢复默认")
+                ? h("button", { type: "button", class: "link", title: "悬浮窗中此行恢复为默认（5h + 周，或余额 + 运行时）", onclick: () => Service.resetWidgetRow(g.rowKey).catch((err) => toast(errMsg(err))) }, "悬浮窗恢复默认")
                 : null,
             )
           : null,

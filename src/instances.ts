@@ -80,7 +80,7 @@ export async function renderInstances() {
     h(
       "p",
       { class: "muted small" },
-      "说明：应用通过运行官方 CLI 的用量命令（claude /usage、agy /quota）获取数据，不读取任何 token，也不修改你的配置文件。Antigravity CLI 的登录与目录无关，只支持默认位置。",
+      "说明：应用通过运行官方 CLI 的用量命令（claude /usage、agy /quota、colab usage 等）获取数据，不读取任何 token，也不修改你的配置文件。Antigravity CLI 与 Colab CLI 的登录与目录无关，只支持默认位置。",
     ),
   );
 }
