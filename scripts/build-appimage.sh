@@ -49,7 +49,7 @@ cat > "$APPDIR/$NAME.desktop" <<DESKTOP
 [Desktop Entry]
 Type=Application
 Name=QuotaWatcher
-Comment=查看 Claude Code、Codex、Antigravity 等官方订阅配额
+Comment=查看 Claude Code、Codex、Antigravity 等官方订阅配额与 Colab 计算单元余额
 Exec=$NAME
 Icon=$NAME
 Categories=Utility;

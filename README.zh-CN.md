@@ -2,13 +2,13 @@
 
 [English](README.md) | 简体中文
 
-集中查看 AI 编程工具**官方订阅配额**的桌面看板，支持 **Antigravity CLI、Claude Code、Codex CLI**，可在 macOS、Windows、Linux 上运行。
+集中查看 AI 编程工具**官方订阅配额**（**Antigravity CLI、Claude Code、Codex CLI**）和 **Google Colab 计算单元余额**（Colab CLI）的桌面看板，可在 macOS、Windows、Linux 上运行。
 
 它不碰你的 token，而是像你自己在终端里输入 `/usage` 那样，定时让官方 CLI 报告用量，再把结果汇总到看板和一个置顶的小悬浮窗里。
 
 ![看板与悬浮窗](docs/images/overview.jpg)
 
-悬浮窗：半透明、置顶，行名以工具简称开头（GE = Antigravity，CL = Claude Code，CO = Codex）。
+悬浮窗：半透明、置顶，行名以工具简称开头（GE = Antigravity，CL = Claude Code，CO = Codex，CB = Colab）。
 
 ![悬浮窗](docs/images/widget.png)
 
@@ -30,7 +30,7 @@
 - **只看官方订阅**：不显示 API key 余额，也不显示第三方中转站的用量。
 - **不是秒级实时**：每次刷新都要启动一次 CLI，Claude 约需 4 秒，所以默认每 15 分钟刷新一次，最短 5 分钟。没刷新时，看板显示的是上次的结果，并标注"X 分钟前"。
 - **依赖 CLI 的输出格式**：Claude 的 `/usage` 输出的是给人看的文字，CLI 升级后格式可能变化。届时卡片会直接显示原文，不会报错，但要等本应用更新后才能恢复成进度条显示。
-- **Antigravity 只支持一个账号**：agy 的登录状态存在系统里，不在配置目录里，所以只能看当前登录的那个账号。Colab CLI 的登录存在系统钥匙串里，同样只支持一个账号。
+- **Antigravity、Colab 只支持一个账号**：agy 的登录状态存在系统里，Colab CLI 的登录存在系统钥匙串里，都不在配置目录里，所以只能看当前登录的那个账号。
 - **会带来官方 CLI 自身的副作用**：每次查询都相当于运行了一次官方 CLI，它可能会更新自己的启动计数、日志等文件，Codex 还可能按自己的配置启动 MCP 服务。
 - **GNOME（Wayland）的取舍**：GNOME 原生 Wayland 不允许应用把窗口置顶，也不允许窗口不出现在 Dock 里，所以本应用在 GNOME 下会改走 XWayland。如果你用分数缩放，字体可能发虚，可以设置 `QUOTAWATCHER_NATIVE_WAYLAND=1` 换回原生 Wayland，但此时悬浮窗需要你右键勾选"置顶"，而且会出现在 Dock 里。
 - **Windows 安装包未做代码签名**：首次运行会看到 SmartScreen 提示。
@@ -70,8 +70,8 @@ curl -fsSL https://github.com/gonewx/QuotaWatcher/releases/latest/download/insta
 
 ## 使用
 
-1. 先在终端里用订阅账号登录要查看的 CLI（`claude`、`agy`、`codex`）。
-2. 打开 QuotaWatcher。以下默认位置会自动出现：`~/.claude`、`~/.gemini/antigravity-cli`、`~/.codex`，以及启动时 `CLAUDE_CONFIG_DIR` 和 `CODEX_HOME` 指向的目录。
+1. 先在终端里用订阅账号登录要查看的 CLI（`claude`、`agy`、`codex`、`colab`）。
+2. 打开 QuotaWatcher。以下默认位置会自动出现：`~/.claude`、`~/.gemini/antigravity-cli`、`~/.codex`、`~/.config/colab-cli`，以及启动时 `CLAUDE_CONFIG_DIR` 和 `CODEX_HOME` 指向的目录。
 3. 其他配置目录在"实例管理"里手动添加。
 4. 应用会在 `PATH`、常见安装位置（`~/.local/bin`、mise / asdf 的 shims、volta、bun、pnpm、npm 全局、Homebrew）以及你的 shell 配置中查找 CLI；如果仍提示找不到，在"设置"里填写它的可执行文件路径。
 

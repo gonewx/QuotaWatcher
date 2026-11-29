@@ -2,13 +2,13 @@
 
 English | [简体中文](README.zh-CN.md)
 
-A desktop dashboard for the **official subscription quotas** of AI coding tools: **Antigravity CLI, Claude Code and Codex CLI**. Runs on macOS, Windows and Linux.
+A desktop dashboard for the **official subscription quotas** of AI coding tools (**Antigravity CLI, Claude Code and Codex CLI**) and the **compute-unit balance of Google Colab** (Colab CLI). Runs on macOS, Windows and Linux.
 
 It never touches your tokens. Like typing `/usage` in a terminal yourself, it periodically asks each official CLI to report its usage, then shows the results on a dashboard and in a small always-on-top widget.
 
 ![Dashboard and widget](docs/images/overview.jpg)
 
-The widget: translucent and always on top. Row names start with a tool code (GE = Antigravity, CL = Claude Code, CO = Codex).
+The widget: translucent and always on top. Row names start with a tool code (GE = Antigravity, CL = Claude Code, CO = Codex, CB = Colab).
 
 ![Widget](docs/images/widget.png)
 
@@ -30,7 +30,7 @@ The widget: translucent and always on top. Row names start with a tool code (GE 
 - **Official subscriptions only**: no API key balances, no third-party relay usage.
 - **Not real-time to the second**: each refresh launches the CLI (about 4 seconds for Claude), so the default interval is 15 minutes and the shortest is 5. Between refreshes the dashboard shows the last result with "N minutes ago".
 - **Depends on CLI output**: Claude's `/usage` prints human-readable text, which may change when the CLI is updated. The card then shows the raw text instead of failing, and the progress bars come back once this app is updated.
-- **One Antigravity account only**: agy keeps its login in the system, not in the config directory, so only the currently logged-in account can be shown. The same goes for Colab CLI, whose login lives in the system keyring.
+- **One Antigravity / Colab account only**: agy keeps its login in the system and Colab CLI in the system keyring, not in the config directory, so only the currently logged-in account can be shown.
 - **Side effects of the official CLIs**: every check is a real run of the official CLI, which may update its own launch counters and logs; Codex may also start MCP servers from its own configuration.
 - **A trade-off on GNOME (Wayland)**: native GNOME Wayland lets no app keep a window on top or out of the Dock, so on GNOME this app runs through XWayland. With fractional scaling text may look soft; set `QUOTAWATCHER_NATIVE_WAYLAND=1` to go back to native Wayland, where you pin the widget yourself (right-click → "Always on Top") and it shows in the Dock.
 - **Windows installer is not code-signed**: the first run shows a SmartScreen prompt.
@@ -70,8 +70,8 @@ curl -fsSL https://github.com/gonewx/QuotaWatcher/releases/latest/download/insta
 
 ## Usage
 
-1. Log in to the CLIs you want to watch (`claude`, `agy`, `codex`) with your subscription account in a terminal.
-2. Open QuotaWatcher. These default locations show up by themselves: `~/.claude`, `~/.gemini/antigravity-cli`, `~/.codex`, and the directories that `CLAUDE_CONFIG_DIR` and `CODEX_HOME` point to when the app starts.
+1. Log in to the CLIs you want to watch (`claude`, `agy`, `codex`, `colab`) with your subscription account in a terminal.
+2. Open QuotaWatcher. These default locations show up by themselves: `~/.claude`, `~/.gemini/antigravity-cli`, `~/.codex`, `~/.config/colab-cli`, and the directories that `CLAUDE_CONFIG_DIR` and `CODEX_HOME` point to when the app starts.
 3. Add other config directories under "Instances" (实例管理).
 4. The app looks for the CLIs on `PATH`, in common install locations (`~/.local/bin`, mise / asdf shims, volta, bun, pnpm, npm global, Homebrew) and through your shell. If it still says it cannot find one, set its path under "Settings" (设置).
 
