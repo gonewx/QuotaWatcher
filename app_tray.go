@@ -5,7 +5,6 @@ import (
 
 	"github.com/egoist/mygo"
 
-	"github.com/egoist/mygo/plugins/updater"
 
 	"quotawatcher/internal/board"
 )
@@ -31,7 +30,7 @@ func setupTray(a *app, show func()) error {
 		items := []*mygo.MenuItem{
 			{Label: "打开看板", Click: func(*mygo.MenuItem, *mygo.Window) { show() }},
 			{Label: "立即刷新", Click: func(*mygo.MenuItem, *mygo.Window) { a.sched.RefreshNow() }},
-			{Label: "检查更新…（当前 " + versionLabel() + "）", Click: func(*mygo.MenuItem, *mygo.Window) { updater.CheckForUpdates() }},
+			{Label: "检查更新…（当前 " + versionLabel() + "）", Click: func(*mygo.MenuItem, *mygo.Window) { checkForUpdates() }},
 			{Label: "显示悬浮窗", Type: mygo.MenuItemCheckbox, Checked: a.store.Settings().WidgetEnabled,
 				Click: func(it *mygo.MenuItem, _ *mygo.Window) { _ = a.setWidgetVisible(!a.store.Settings().WidgetEnabled) }},
 			mygo.Separator(),

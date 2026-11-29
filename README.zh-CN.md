@@ -34,6 +34,7 @@
 - **会带来官方 CLI 自身的副作用**：每次查询都相当于运行了一次官方 CLI，它可能会更新自己的启动计数、日志等文件，Codex 还可能按自己的配置启动 MCP 服务。
 - **GNOME（Wayland）的取舍**：GNOME 原生 Wayland 不允许应用把窗口置顶，也不允许窗口不出现在 Dock 里，所以本应用在 GNOME 下会改走 XWayland。如果你用分数缩放，字体可能发虚，可以设置 `QUOTAWATCHER_NATIVE_WAYLAND=1` 换回原生 Wayland，但此时悬浮窗需要你右键勾选"置顶"，而且会出现在 Dock 里。
 - **Windows 安装包未做代码签名**：首次运行会看到 SmartScreen 提示。
+- **AppImage 不能自动更新**：需要到 Releases 下载新的 AppImage 替换旧文件（应用里“检查更新”会说明并给出下载链接）。Linux 上想要自动更新，请用一键安装脚本，或用包管理器更新 deb / rpm 包。
 - **Linux 依赖系统组件**：需要 GTK 3 和 WebKitGTK 4.1。deb、rpm 包会自动安装这些依赖；AppImage 不包含它们，要求系统里已经有。
 
 ## 工作原理

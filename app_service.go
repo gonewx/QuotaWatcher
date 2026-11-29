@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
-	"github.com/egoist/mygo/plugins/updater"
 
 	"quotawatcher/internal/board"
 	"quotawatcher/internal/cache"
@@ -321,7 +320,7 @@ func (s *Service) SaveSettings(set store.Settings) error {
 func (s *Service) Version() string { return mygo.App.Version() }
 
 // CheckForUpdates 打开与托盘"检查更新…"相同的更新检查窗口。
-func (s *Service) CheckForUpdates() { updater.CheckForUpdates() }
+func (s *Service) CheckForUpdates() { checkForUpdates() }
 
 // versionLabel 是给人看的版本文本：打包版为 "v0.1.2"，未打包运行时为 "开发版"。
 func versionLabel() string {

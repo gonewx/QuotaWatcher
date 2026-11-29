@@ -34,6 +34,7 @@ The widget: translucent and always on top. Row names start with a tool code (GE 
 - **Side effects of the official CLIs**: every check is a real run of the official CLI, which may update its own launch counters and logs; Codex may also start MCP servers from its own configuration.
 - **A trade-off on GNOME (Wayland)**: native GNOME Wayland lets no app keep a window on top or out of the Dock, so on GNOME this app runs through XWayland. With fractional scaling text may look soft; set `QUOTAWATCHER_NATIVE_WAYLAND=1` to go back to native Wayland, where you pin the widget yourself (right-click → "Always on Top") and it shows in the Dock.
 - **Windows installer is not code-signed**: the first run shows a SmartScreen prompt.
+- **The AppImage does not update itself**: download the new AppImage from Releases and replace the old file (the app's "Check for updates" says so and links there). For auto-update on Linux, use the install script, or the deb / rpm packages through your package manager.
 - **Linux needs system libraries**: GTK 3 and WebKitGTK 4.1. The deb and rpm packages pull them in; the AppImage does not bundle them.
 
 ## How it works
