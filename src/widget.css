@@ -46,6 +46,9 @@ html, body { margin: 0; background: transparent; overflow: hidden; }
 
 .row { display: flex; align-items: center; gap: 8px; padding: 2px 0; white-space: nowrap; }
 .row.stale { opacity: 0.5; }
+.row-icon { flex: 0 0 auto; display: inline-flex; width: 13px; height: 13px; margin-right: -3px; }
+.row-icon svg { width: 100%; height: 100%; display: block; }
+.row-icon.text { width: auto; font-size: 9px; font-weight: 700; color: var(--muted); align-items: center; }
 .row-label { flex: 0 0 auto; min-width: 4.2em; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
 .items { display: flex; gap: 10px; flex: 1; justify-content: flex-end; }
 .item { display: inline-flex; align-items: center; gap: 4px; }

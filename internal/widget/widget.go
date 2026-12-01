@@ -27,10 +27,12 @@ type Item struct {
 
 // Row 是悬浮窗的一行（一个账号的一个配额组）。
 type Row struct {
-	Key   string `json:"key"`
-	Label string `json:"label"`
-	Stale bool   `json:"stale"`
-	Items []Item `json:"items"`
+	Key          string `json:"key"`
+	Label        string `json:"label"`
+	Provider     string `json:"provider"`     // 工具简称 GE / CL / CO / CB，前端据此显示图标
+	ProviderName string `json:"providerName"` // 工具名，用作图标提示
+	Stale        bool   `json:"stale"`
+	Items        []Item `json:"items"`
 }
 
 // Data 是推送给悬浮窗页面的全部数据。
@@ -55,8 +57,8 @@ func shortTitle(s string) string {
 	return s
 }
 
-// rowLabel：以工具简称（GE / CL / CO / CB）为前缀，不同工具里同名账号也能分清。
-// 多组卡片（Antigravity）用组名：GE·Gemini、GE·Claude·GPT；单组用账号或实例名：CL·bob、CO·user。
+// rowLabel：工具由前端按 Row.Provider 显示图标区分，行名本身不带前缀。
+// 多组卡片（Antigravity）用组名：Gemini、Claude·GPT；单组用账号或实例名：bob、user。
 func rowLabel(c board.Card, g board.GroupView) string {
 	name := g.Name
 	if len(c.Groups) > 1 {
@@ -70,10 +72,7 @@ func rowLabel(c board.Card, g board.GroupView) string {
 		}
 		name = shortTitle(base)
 	}
-	if c.ProviderCode == "" {
-		return name
-	}
-	return c.ProviderCode + "·" + name
+	return name
 }
 
 func itemLabel(w board.WindowView) string {
@@ -146,7 +145,7 @@ func Rows(b board.Board, pins map[string][]string) []Row {
 			for _, g := range c.Groups {
 				rk := RowKey(c.Key, g.Name)
 				keys, _ := selected(g, rk, pins)
-				row := Row{Key: rk, Label: rowLabel(c, g), Stale: c.Stale}
+				row := Row{Key: rk, Label: rowLabel(c, g), Provider: c.ProviderCode, ProviderName: c.ProviderShort, Stale: c.Stale}
 				for _, w := range g.Windows { // 按窗口顺序
 					if !slices.Contains(keys, w.Key) {
 						continue

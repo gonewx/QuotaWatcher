@@ -16,7 +16,7 @@ type Provider interface {
 	ID() string
 	Name() string
 	ShortName() string // 未识别账号卡片标题的前缀，如 "Claude"
-	Code() string      // 悬浮窗行名前缀的两字母简称：GE / CL / CO / CB
+	Code() string      // 两字母简称：GE / CL / CO / CB，悬浮窗据此选图标
 	BinaryName() string
 	DefaultDirs() []string
 	ValidateDir(dir string) error

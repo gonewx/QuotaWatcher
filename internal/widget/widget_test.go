@@ -52,7 +52,7 @@ func TestRowsDefaultPicksMaxPerKind(t *testing.T) {
 
 func TestRowsAgyTwoGroupsLabels(t *testing.T) {
 	rows := Rows(agyBoard(), nil)
-	if len(rows) != 2 || rows[0].Label != "GE·Gemini" || rows[1].Label != "GE·Claude·GPT" {
+	if len(rows) != 2 || rows[0].Label != "Gemini" || rows[1].Label != "Claude·GPT" || rows[0].Provider != "GE" || rows[0].ProviderName != "Antigravity" {
 		t.Fatalf("%+v", rows)
 	}
 	if !reflect.DeepEqual(keys(rows[0]), []string{"gemini-5h", "gemini-weekly"}) {
@@ -62,7 +62,7 @@ func TestRowsAgyTwoGroupsLabels(t *testing.T) {
 
 func TestRowLabelTruncation(t *testing.T) {
 	rows := Rows(claudeBoard(), nil)
-	if rows[0].Label != "CL·someone.lo…" {
+	if rows[0].Label != "someone.lo…" {
 		t.Fatalf("%q", rows[0].Label)
 	}
 }
@@ -84,7 +84,7 @@ func TestRowsPinnedOrderFollowsWindows(t *testing.T) {
 func TestRowsPinnedEmptyHidesRow(t *testing.T) {
 	b := agyBoard()
 	rows := Rows(b, map[string][]string{RowKey("a1", "Gemini Models"): {}})
-	if len(rows) != 1 || rows[0].Label != "GE·Claude·GPT" {
+	if len(rows) != 1 || rows[0].Label != "Claude·GPT" {
 		t.Fatalf("%+v", rows)
 	}
 }
@@ -162,11 +162,11 @@ func TestAnnotate(t *testing.T) {
 	}
 }
 
-func TestRowLabelUnidentifiedKeepsPrefixedTitle(t *testing.T) {
+func TestRowLabelUnidentifiedUsesBaseTitle(t *testing.T) {
 	b := claudeBoard()
 	c := &b.Sections[0].Cards[0]
 	c.Title, c.BaseTitle, c.Unidentified = "Claude·默认", "默认", true
-	if rows := Rows(b, nil); rows[0].Label != "CL·默认" {
+	if rows := Rows(b, nil); rows[0].Label != "默认" {
 		t.Fatalf("%q", rows[0].Label)
 	}
 }
@@ -184,7 +184,7 @@ func colabBoard() board.Board {
 
 func TestRowsColabDefaultsToBalanceAndCount(t *testing.T) {
 	rows := Rows(colabBoard(), nil)
-	if len(rows) != 1 || rows[0].Label != "CB·默认" || !reflect.DeepEqual(keys(rows[0]), []string{"balance", "assignments"}) {
+	if len(rows) != 1 || rows[0].Label != "默认" || !reflect.DeepEqual(keys(rows[0]), []string{"balance", "assignments"}) {
 		t.Fatalf("%+v", rows)
 	}
 	it := rows[0].Items[0]

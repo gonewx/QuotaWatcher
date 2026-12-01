@@ -8,7 +8,7 @@
 
 ![看板与悬浮窗](docs/images/overview.jpg)
 
-悬浮窗：半透明、置顶，行名以工具简称开头（GE = Antigravity，CL = Claude Code，CO = Codex，CB = Colab）。
+悬浮窗：半透明、置顶，每行开头是对应工具的官方图标（Antigravity、Claude Code、Codex、Colab），鼠标悬停可看到工具名。
 
 ![悬浮窗](docs/images/widget.png)
 
@@ -20,7 +20,7 @@
 - **0 额度消耗**：调用的都是 CLI 自带的本地用量命令，不会调用模型，不会占用 5 小时 / 每周配额。
 - **多账号、多目录**：同一工具可以配置多个目录（例如多个 `CLAUDE_CONFIG_DIR`、`CODEX_HOME`），每个目录对应一个账号；同一账号出现在多个目录时会自动合并成一张卡。
 - **一眼看全**：5 小时、每周等各个窗口的已用比例、颜色预警和重置时间（倒计时 / 具体时间 / 两者），Antigravity 按官方分组显示（Gemini、Claude & GPT）。
-- **小巧的置顶悬浮窗**：半透明，不占任务栏，可以拖动；在看板里用 📌 选择要显示哪些窗口；行名带工具简称（GE / CL / CO），不会混淆。
+- **小巧的置顶悬浮窗**：半透明，不占任务栏，可以拖动；在看板里用 📌 选择要显示哪些窗口；每行带工具图标，不会混淆。
 - **省心**：刷新间隔可以全局设置或按实例设置（也可以只手动刷新）；有托盘菜单；应用内自动更新，更新包带签名校验。
 - **跨平台**：macOS（Intel / Apple 芯片通用，已签名并公证）、Windows（x64 / ARM64）、Linux（deb、rpm、AppImage、一键安装脚本）。
 
@@ -93,3 +93,5 @@ bun run build:appimage # Linux AppImage
 ## 许可证
 
 [MIT](LICENSE)
+
+工具图标取自 [LobeHub Icons](https://github.com/lobehub/lobe-icons)（MIT）。产品名称与标志归各自所有者所有。

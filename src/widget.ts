@@ -2,6 +2,7 @@
 import { Service, events, type Data, type Item } from "./mygo";
 import { formatReset, formatValue } from "./format";
 import { h } from "./dom";
+import { providerIcon } from "./providerIcons";
 
 let data: Data | null = null;
 const root = document.querySelector<HTMLElement>("#widget")!;
@@ -38,7 +39,13 @@ function render() {
     ...(data.rows ?? []).map((r) =>
       r.key === "empty"
         ? h("div", { class: "row empty" }, "暂无数据 · 双击打开看板")
-        : h("div", { class: `row${r.stale ? " stale" : ""}` }, h("span", { class: "row-label", title: r.label }, r.label), h("span", { class: "items" }, ...(r.items ?? []).map((it) => item(it, now)))),
+        : h(
+            "div",
+            { class: `row${r.stale ? " stale" : ""}` },
+            providerIcon(r.provider, r.providerName),
+            h("span", { class: "row-label", title: r.providerName ? `${r.providerName} · ${r.label}` : r.label }, r.label),
+            h("span", { class: "items" }, ...(r.items ?? []).map((it) => item(it, now))),
+          ),
     ),
     data.showHint
       ? h("div", { class: "hint" }, "📌 右键 → 置顶，让小窗保持在最上层", h("button", { type: "button", title: "不再提示", onclick: () => Service.dismissWidgetHint() }, "✕"))

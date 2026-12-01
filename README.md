@@ -8,7 +8,7 @@ It never touches your tokens. Like typing `/usage` in a terminal yourself, it pe
 
 ![Dashboard and widget](docs/images/overview.jpg)
 
-The widget: translucent and always on top. Row names start with a tool code (GE = Antigravity, CL = Claude Code, CO = Codex, CB = Colab).
+The widget: translucent and always on top. Each row starts with the official icon of its tool (Antigravity, Claude Code, Codex, Colab); hover it for the tool name.
 
 ![Widget](docs/images/widget.png)
 
@@ -20,7 +20,7 @@ The widget: translucent and always on top. Row names start with a tool code (GE 
 - **Zero quota cost**: it only runs each CLI's built-in, local usage command. No model is called, so your 5-hour and weekly quotas are untouched.
 - **Multiple accounts and directories**: configure several directories per tool (e.g. multiple `CLAUDE_CONFIG_DIR` or `CODEX_HOME`), one account each; an account found in several directories is merged into one card.
 - **Everything at a glance**: used percentage of every window (5-hour, weekly, …), color warnings and reset time (countdown / exact time / both). Antigravity is shown by its official groups (Gemini, Claude & GPT).
-- **Small always-on-top widget**: translucent, out of the taskbar, draggable; pick what it shows with 📌 on the dashboard; row names carry a tool code (GE / CL / CO), so accounts never get mixed up.
+- **Small always-on-top widget**: translucent, out of the taskbar, draggable; pick what it shows with 📌 on the dashboard; each row carries a tool icon, so accounts never get mixed up.
 - **Low maintenance**: refresh interval set globally or per instance (or manual only); tray menu; in-app auto-update with signed update packages.
 - **Cross-platform**: macOS (universal, Intel and Apple silicon, signed and notarized), Windows (x64 / ARM64), Linux (deb, rpm, AppImage, one-line install script).
 
@@ -95,3 +95,5 @@ VM end-to-end tests live in `scripts/vmtest/`; the release process is in [docs/R
 ## License
 
 [MIT](LICENSE)
+
+Tool icons come from [LobeHub Icons](https://github.com/lobehub/lobe-icons) (MIT). Product names and logos are trademarks of their respective owners.

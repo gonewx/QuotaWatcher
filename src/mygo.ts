@@ -83,6 +83,8 @@ export interface ProviderInfo {
 export interface Row {
   key: string;
   label: string;
+  provider: string;
+  providerName: string;
   stale: boolean;
   items: Item[];
 }
