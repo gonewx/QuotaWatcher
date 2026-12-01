@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2
+
+- 悬浮窗行首改为显示各工具的官方图标（Antigravity、Claude Code、OpenAI/Codex、Colab），替代原来的两字母前缀（GE / CL / CO / CB）；鼠标悬停图标可看到工具名。
+
 ## 0.2.1
 
 - AppImage 版点"检查更新"时，改为用中文说明 AppImage 不支持应用内自动更新，并可直接打开下载页（原来只显示一句含糊的英文提示）。
