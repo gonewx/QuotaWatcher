@@ -296,24 +296,27 @@ func (s *Service) RemoveInstance(id string) error {
 // Refresh 立即刷新指定实例；空列表表示全部。
 func (s *Service) Refresh(ids []string) { s.a.sched.RefreshNow(ids...) }
 
-// Settings 返回设置。
-func (s *Service) Settings() store.Settings { return s.a.store.Settings() }
+// Settings 返回设置；开机自启取系统中的实际状态。
+func (s *Service) Settings() store.Settings {
+	set := s.a.store.Settings()
+	set.OpenAtLogin = loginItemEnabled()
+	return set
+}
 
 // SaveSettings 保存设置并应用。
 func (s *Service) SaveSettings(set store.Settings) error {
-	old := s.a.store.Settings()
+	wantLogin := set.OpenAtLogin
+	if mygo.IsDev() {
+		// 配置与正式版共用，开发版不改动其中的开机自启
+		set.OpenAtLogin = s.a.store.Settings().OpenAtLogin
+	}
 	if err := s.a.store.SaveSettings(set); err != nil {
 		return err
 	}
 	s.a.applyRunner(set)
-	if set.OpenAtLogin != old.OpenAtLogin {
-		if err := mygo.App.SetOpenAtLogin(set.OpenAtLogin); err != nil {
-			return errors.New("设置开机自启失败：" + err.Error())
-		}
-	}
 	s.a.syncScheduler()
 	s.a.scheduleRebuild()
-	return nil
+	return applyLoginItem(mygo.IsDev(), wantLogin, loginItemEnabled(), mygo.App.SetOpenAtLogin)
 }
 
 // Version 返回当前运行的应用版本（如 "0.1.2"）；未打包运行时为空。
