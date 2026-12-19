@@ -29,6 +29,7 @@ var BoardChanged = mygo.NewEvent[board.Board]("boardChanged")
 type app struct {
 	store  *store.Store
 	runner atomic.Pointer[runner.Runner]
+	shell  runner.ShellPath // 保存设置会重建 runner，PATH 缓存独立保留
 	sched  *scheduler.Scheduler
 
 	ui widgetUI
@@ -52,7 +53,7 @@ func newApp() (*app, error) {
 }
 
 func (a *app) applyRunner(set store.Settings) {
-	a.runner.Store(&runner.Runner{BinaryOverrides: set.Binaries, Timeout: runner.DefaultTimeout})
+	a.runner.Store(&runner.Runner{BinaryOverrides: set.Binaries, Timeout: runner.DefaultTimeout, Shell: &a.shell})
 }
 
 func (a *app) syncScheduler() {

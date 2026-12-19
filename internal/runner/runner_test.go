@@ -233,16 +233,44 @@ func TestResolveBinaryVersionManagerShims(t *testing.T) {
 	}
 }
 
+// writeShell 写一个假 shell：仅交互模式（-i）会读到配置里的 PATH，并输出噪声。
+func writeShell(t *testing.T, home, setup string) string {
+	t.Helper()
+	sh := writeScript(t, filepath.Join(home, "fakeshell"), "echo run >> "+filepath.Join(home, "shell-runs")+
+		"\ncase \"$1\" in *i*) ;; *) exit 1;; esac\necho 'welcome /banner'\n"+setup+"\neval \"$2\"\necho bye")
+	t.Setenv("SHELL", sh)
+	return sh
+}
+
+func shellRuns(t *testing.T, home string) int {
+	t.Helper()
+	b, _ := os.ReadFile(filepath.Join(home, "shell-runs"))
+	return strings.Count(string(b), "run")
+}
+
 func TestResolveBinaryInteractiveShell(t *testing.T) {
 	home := setupEnv(t)
 	bin := writeScript(t, filepath.Join(home, "opt", "fakecli"), "true")
-	// 模拟只在 .bashrc 里配置 PATH 的 shell：仅交互模式（-i）能找到；输出带噪声行
-	sh := writeScript(t, filepath.Join(home, "fakeshell"), `case "$1" in *i*) echo "welcome banner"; echo "`+bin+`";; *) exit 1;; esac`)
-	t.Setenv("SHELL", sh)
+	writeShell(t, home, "PATH="+filepath.Join(home, "opt")+":$PATH; export PATH")
 	r := &Runner{LookPath: noLookPath}
 	got, err := r.ResolveBinary(fakeProvider{})
 	if err != nil || got != bin {
 		t.Fatalf("%q %v", got, err)
+	}
+}
+
+// 残留的 mise shim 仍在，但用户 shell 的 PATH 指向另一份安装，且 node 只在 shell 的 PATH 里
+func TestFetchUsesShellPathOverStaleShim(t *testing.T) {
+	home := setupEnv(t)
+	t.Setenv("PATH", "/usr/bin:/bin")
+	writeScript(t, filepath.Join(home, ".local", "share", "mise", "shims", "fakecli"), "echo stale >&2; exit 1")
+	writeScript(t, filepath.Join(home, "custom", "fakecli"), "exec fakenode")
+	writeScript(t, filepath.Join(home, "nvm", "fakenode"), "echo ok")
+	writeShell(t, home, "PATH="+filepath.Join(home, "custom")+":"+filepath.Join(home, "nvm")+":$PATH; export PATH")
+	r := &Runner{}
+	res, err := r.Fetch(context.Background(), fakeProvider{}, "/d", time.Now())
+	if err != nil || res.Windows[0].Label != "ok" {
+		t.Fatalf("%+v %v", res, err)
 	}
 }
 
@@ -271,5 +299,115 @@ func TestFetchLoginMarkerIgnoredWithoutPrompter(t *testing.T) {
 	r := &Runner{BinaryOverrides: map[string]string{"fake": bin}}
 	if _, err := r.Fetch(context.Background(), fakeProvider{}, "/d", time.Now()); err != nil {
 		t.Fatalf("%v", err)
+	}
+}
+
+func TestFetchChildPathIncludesUserBinDirs(t *testing.T) {
+	home := setupEnv(t)
+	// 桌面启动时 PATH 很短：pnpm 包装脚本依赖的 node 只能在 mise shims 里找到
+	t.Setenv("PATH", "/usr/bin:/bin")
+	writeScript(t, filepath.Join(home, ".local", "share", "mise", "shims", "fakenode"), "echo ok")
+	writeScript(t, filepath.Join(home, ".local", "share", "pnpm", "fakecli"), "exec fakenode")
+	r := &Runner{LookPath: noLookPath}
+	res, err := r.Fetch(context.Background(), fakeProvider{}, "/d", time.Now())
+	if err != nil || res.Windows[0].Label != "ok" {
+		t.Fatalf("%+v %v", res, err)
+	}
+}
+
+func TestWithBinDirs(t *testing.T) {
+	home := t.TempDir()
+	a, b := filepath.Join(home, ".local", "bin"), filepath.Join(home, ".bun", "bin")
+	for _, d := range []string{a, b} {
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	sep := string(os.PathListSeparator)
+	pathOf := func(env []string, key string) string {
+		t.Helper()
+		var got []string
+		for _, kv := range env {
+			if k, v, _ := strings.Cut(kv, "="); strings.EqualFold(k, "PATH") {
+				if k != key {
+					t.Fatalf("键名 %q，应为 %q", k, key)
+				}
+				got = append(got, v)
+			}
+		}
+		if len(got) != 1 {
+			t.Fatalf("应只有一个 PATH：%v", env)
+		}
+		return got[0]
+	}
+	// 用户的 PATH 在前；已有的目录不重复；不存在的目录不追加
+	got := pathOf(withBinDirs([]string{"X=1", "PATH=/first" + sep + b}, "", home), "PATH")
+	if !strings.HasPrefix(got, "/first"+sep+b+sep+a) || strings.Count(got, b) != 1 || strings.Contains(got, ".volta") {
+		t.Fatalf("%q", got)
+	}
+	// 没有 PATH 时新增
+	if got := pathOf(withBinDirs([]string{"X=1"}, "", home), "PATH"); !strings.HasPrefix(got, a+sep+b) {
+		t.Fatalf("%q", got)
+	}
+	// Windows 的键名通常是 Path：保留原键名，不新增第二个
+	if runtime.GOOS == "windows" {
+		if got := pathOf(withBinDirs([]string{"Path=C:\\first"}, "", home), "Path"); !strings.HasPrefix(got, "C:\\first"+sep+a) {
+			t.Fatalf("%q", got)
+		}
+	}
+}
+
+func TestWithBinDirsShellPathFirst(t *testing.T) {
+	sep := string(os.PathListSeparator)
+	env := withBinDirs([]string{"PATH=/app" + sep + "/shell"}, "/shell"+sep+"/node", t.TempDir())
+	if want := "PATH=/shell" + sep + "/node" + sep + "/app"; !strings.HasPrefix(env[0], want) || len(env) != 1 {
+		t.Fatalf("%v", env)
+	}
+}
+
+func TestShellPathCachedAndReloadedOnFailure(t *testing.T) {
+	home := setupEnv(t)
+	t.Setenv("PATH", "/usr/bin:/bin")
+	writeScript(t, filepath.Join(home, "old", "fakecli"), "echo old")
+	writeScript(t, filepath.Join(home, "new", "fakecli"), "echo new")
+	writeShell(t, home, "PATH="+filepath.Join(home, "old")+":$PATH; export PATH")
+	r := &Runner{Shell: &ShellPath{}}
+	fetch := func() string {
+		t.Helper()
+		res, err := r.Fetch(context.Background(), fakeProvider{}, "/d", time.Now())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res.Windows[0].Label
+	}
+	if a, b := fetch(), fetch(); a != "old" || b != "old" || shellRuns(t, home) != 1 {
+		t.Fatalf("%q %q，shell 运行 %d 次", a, b, shellRuns(t, home))
+	}
+	// 卸载旧的、改 shell 配置：下一次刷新就应恢复，不必重启应用
+	if err := os.RemoveAll(filepath.Join(home, "old")); err != nil {
+		t.Fatal(err)
+	}
+	writeShell(t, home, "PATH="+filepath.Join(home, "new")+":$PATH; export PATH")
+	r.Shell.at = time.Now().Add(-time.Minute)
+	if got := fetch(); got != "new" {
+		t.Fatalf("%q", got)
+	}
+	// 查询失败时保留原值
+	t.Setenv("SHELL", "/nonexistent-shell")
+	r.Shell.at = time.Now().Add(-time.Minute)
+	if got := r.Shell.Reload(context.Background()); !strings.HasPrefix(got, filepath.Join(home, "new")) {
+		t.Fatalf("%q", got)
+	}
+}
+
+func TestQueryShellPathTimeout(t *testing.T) {
+	home := setupEnv(t)
+	writeShell(t, home, "sleep 30 & wait")
+	start := time.Now()
+	if got := queryShellPath(context.Background(), 200*time.Millisecond); got != "" {
+		t.Fatalf("%q", got)
+	}
+	if d := time.Since(start); d > 3*time.Second {
+		t.Fatalf("took %v", d)
 	}
 }

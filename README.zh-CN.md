@@ -73,7 +73,7 @@ curl -fsSL https://github.com/gonewx/QuotaWatcher/releases/latest/download/insta
 1. 先在终端里用订阅账号登录要查看的 CLI（`claude`、`agy`、`codex`、`colab`）。
 2. 打开 QuotaWatcher。以下默认位置会自动出现：`~/.claude`、`~/.gemini/antigravity-cli`、`~/.codex`、`~/.config/colab-cli`，以及启动时 `CLAUDE_CONFIG_DIR` 和 `CODEX_HOME` 指向的目录。
 3. 其他配置目录在"实例管理"里手动添加。
-4. 应用会在 `PATH`、常见安装位置（`~/.local/bin`、mise / asdf 的 shims、volta、bun、pnpm、npm 全局、Homebrew）以及你的 shell 配置中查找 CLI；如果仍提示找不到，在"设置"里填写它的可执行文件路径。
+4. 在 Linux 和 macOS 上，应用优先使用你的 shell 配置中的 `PATH`，与终端里运行的是同一份 CLI；其次才是应用自身的 `PATH` 和常见安装位置（`~/.local/bin`、mise / asdf 的 shims、volta、bun、pnpm、npm 全局、Homebrew）；如果仍提示找不到，在"设置"里填写它的可执行文件路径。
 
 ## 开发
 

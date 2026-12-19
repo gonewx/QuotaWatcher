@@ -73,7 +73,7 @@ curl -fsSL https://github.com/gonewx/QuotaWatcher/releases/latest/download/insta
 1. Log in to the CLIs you want to watch (`claude`, `agy`, `codex`, `colab`) with your subscription account in a terminal.
 2. Open QuotaWatcher. These default locations show up by themselves: `~/.claude`, `~/.gemini/antigravity-cli`, `~/.codex`, `~/.config/colab-cli`, and the directories that `CLAUDE_CONFIG_DIR` and `CODEX_HOME` point to when the app starts.
 3. Add other config directories under "Instances" (实例管理).
-4. The app looks for the CLIs on `PATH`, in common install locations (`~/.local/bin`, mise / asdf shims, volta, bun, pnpm, npm global, Homebrew) and through your shell. If it still says it cannot find one, set its path under "Settings" (设置).
+4. On Linux and macOS the app first uses the `PATH` from your shell configuration, so it runs the same CLI as your terminal. It then falls back to its own `PATH` and common install locations (`~/.local/bin`, mise / asdf shims, volta, bun, pnpm, npm global, Homebrew). If it still says it cannot find one, set its path under "Settings" (设置).
 
 The interface is currently in Chinese.
 

@@ -119,7 +119,7 @@ QuotaWatcher 应用（mygo）
 
 ### 5.4 Runner（运行官方 CLI）
 
-- 可执行文件定位：设置中可为每个提供商指定绝对路径；未指定时依次尝试 `exec.LookPath`、`~/.local/bin/<name>`、登录 shell 解析（`$SHELL -lc 'command -v <name>'`）。找不到时卡片显示"未找到 claude/agy 可执行文件，请在设置中指定"。
+- 可执行文件定位：设置中可为每个提供商指定绝对路径；未指定时依次尝试用户 shell 的 PATH（`$SHELL -ilc`，失败再用 `-lc`；结果缓存，CLI 找不到或运行失败时重新读取）、`exec.LookPath`、常见安装位置。运行 CLI 时子进程也使用合并后的 PATH。找不到时卡片显示"未找到 claude/agy 可执行文件，请在设置中指定"。
 - 工作目录：`<数据目录>/workdir`（专用空目录），避免在用户项目中留下记录；Claude 额外使用 `--no-session-persistence`。
 - 环境：继承应用环境，Claude 实例额外设置 `CLAUDE_CONFIG_DIR=<实例真实路径>`（默认目录 `~/.claude` 也显式设置，行为一致）。
 - 输出：只解析 stdout 的 JSON；stderr 仅用于错误信息（截断 500 字）。
